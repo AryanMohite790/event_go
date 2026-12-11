@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "965324525818",
+    "project_id": "eventgo-86660",
+    "storage_bucket": "eventgo-86660.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:965324525818:android:09804399a7f341db17f943",
+        "android_client_info": {
+          "package_name": "com.example.event_go"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB7h1grGTxhMTlTcbJpGxvd3yKM7bTDFAk"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

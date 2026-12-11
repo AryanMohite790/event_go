@@ -1,0 +1,217 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../services/ticket_service.dart';
+import '../../events/services/event_service.dart';
+import '../models/ticket_model.dart';
+import 'digital_ticket_screen.dart';
+
+class MyTicketsScreen extends StatefulWidget {
+  final String currentUserId;
+
+  const MyTicketsScreen({
+    super.key,
+    required this.currentUserId,
+  });
+
+  @override
+  State<MyTicketsScreen> createState() => _MyTicketsScreenState();
+}
+
+class _MyTicketsScreenState extends State<MyTicketsScreen> {
+  List<TicketModel> _tickets = [];
+  final Map<String, String> _eventTitles = {};
+
+  bool _isLoading = true;
+  String? _errorMessage;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadTickets();
+  }
+
+  Future<void> _loadTickets() async {
+    setState(() {
+      _isLoading = true;
+      _errorMessage = null;
+    });
+
+    try {
+      final tickets =
+          await TicketService.instance.getTicketsByUser(widget.currentUserId);
+
+      final Map<String, String> titles = {};
+
+      for (final ticket in tickets) {
+        final event = await EventService.instance.getEventById(ticket.eventId);
+
+        titles[ticket.eventId] = event?.title ?? 'Event unavailable';
+      }
+
+      if (!mounted) return;
+
+      setState(() {
+        _tickets = tickets;
+        _eventTitles
+          ..clear()
+          ..addAll(titles);
+        _isLoading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+
+      setState(() {
+        _errorMessage = 'Unable to load your tickets. Please try again.';
+        _isLoading = false;
+      });
+    }
+  }
+
+  Widget _emptyState() {
+    return const Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(
+            Icons.confirmation_number_outlined,
+            size: 65,
+            color: Colors.grey,
+          ),
+          SizedBox(height: 15),
+          Text(
+            'No tickets yet',
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          SizedBox(height: 6),
+          Text(
+            'Your event tickets will appear here.',
+            style: TextStyle(color: Colors.grey),
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('My Tickets'),
+        actions: [
+          IconButton(
+            onPressed: _isLoading ? null : _loadTickets,
+            icon: const Icon(Icons.refresh),
+            tooltip: 'Refresh',
+          ),
+        ],
+      ),
+      body: _isLoading
+          ? const Center(
+              child: CircularProgressIndicator(),
+            )
+          : _errorMessage != null
+              ? Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Icon(
+                          Icons.error_outline,
+                          size: 55,
+                          color: Colors.red,
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          _errorMessage!,
+                          textAlign: TextAlign.center,
+                        ),
+                        const SizedBox(height: 16),
+                        ElevatedButton(
+                          onPressed: _loadTickets,
+                          child: const Text('Retry'),
+                        ),
+                      ],
+                    ),
+                  ),
+                )
+              : _tickets.isEmpty
+                  ? _emptyState()
+                  : RefreshIndicator(
+                      onRefresh: _loadTickets,
+                      child: ListView.builder(
+                        padding: const EdgeInsets.all(16),
+                        itemCount: _tickets.length,
+                        itemBuilder: (context, index) {
+                          final ticket = _tickets[index];
+
+                          return Card(
+                            margin: const EdgeInsets.only(bottom: 14),
+                            elevation: 1,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                            child: ListTile(
+                              contentPadding: const EdgeInsets.all(16),
+                              leading: const CircleAvatar(
+                                backgroundColor: Color(0xFFE0E7FF),
+                                child: Icon(
+                                  Icons.confirmation_number,
+                                  color: Color(0xFF4F46E5),
+                                ),
+                              ),
+                              title: Text(
+                                _eventTitles[ticket.eventId] ??
+                                    'Event unavailable',
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              subtitle: Padding(
+                                padding: const EdgeInsets.only(top: 8),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'Attendee: ${ticket.attendeeName}',
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text('Ticket ID: ${ticket.ticketId}'),
+                                    const SizedBox(height: 7),
+                                    Text(
+                                      ticket.isUsed ? 'Used' : 'Unused',
+                                      style: TextStyle(
+                                        color: ticket.isUsed
+                                            ? Colors.green
+                                            : Colors.orange,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              trailing: const Icon(
+                                Icons.arrow_forward_ios,
+                                size: 16,
+                              ),
+                              onTap: () {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) => DigitalTicketScreen(
+                                      ticket: ticket,
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+    );
+  }
+}

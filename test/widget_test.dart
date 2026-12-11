@@ -1,30 +1,32 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
-import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart';
-
+import 'package:event_go/core/services/local_storage_service.dart';
 import 'package:event_go/main.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  TestWidgetsFlutterBinding.ensureInitialized();
+  SharedPreferences.setMockInitialValues({});
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+  testWidgets('app shows the Event.Go splash screen', (tester) async {
+    await tester.pumpWidget(const EventGoApp());
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
+    expect(find.text('Event.Go'), findsOneWidget);
+    expect(find.text('Discover. Connect. Experience.'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+  test('local storage persists structured app data', () async {
+    final storage = LocalStorageService.instance;
+    await storage.initialize();
+    await storage.saveData('test_records', [
+      {'id': 'record-1', 'name': 'Community'},
+    ]);
+
+    expect(storage.getData('test_records'), [
+      {'id': 'record-1', 'name': 'Community'},
+    ]);
+
+    await storage.removeData('test_records');
+    expect(storage.getData('test_records'), isEmpty);
   });
 }
