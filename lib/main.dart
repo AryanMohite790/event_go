@@ -1,23 +1,19 @@
-import 'dart:async';
+import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
-import 'package:material_ui/material_ui.dart';
-import 'package:firebase_core/firebase_core.dart';
-import 'package:firebase_auth/firebase_auth.dart';
-
-import 'firebase_options.dart';
-import 'features/authentication/screens/login_screen.dart';
-import 'features/events/screens/main_dashboard_screen.dart';
 import 'core/theme/app_theme.dart';
-import 'core/services/local_storage_service.dart';
+import 'core/services/supabase_service.dart';
+
+import 'features/authentication/screens/login_screen.dart';
+import 'features/authentication/screens/register_screen.dart';
+
+import 'features/events/screens/main_dashboard_screen.dart';
 import 'features/profile/services/user_profile_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  await Firebase.initializeApp(
-    options: DefaultFirebaseOptions.currentPlatform,
-  );
-  await LocalStorageService.instance.initialize();
+  await SupabaseService.initialize();
 
   runApp(const EventGoApp());
 }
@@ -28,15 +24,17 @@ class EventGoApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      debugShowCheckedModeBanner: false,
       title: 'Event.Go',
+      debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
       darkTheme: AppTheme.darkTheme,
-      themeMode: ThemeMode.light,
+      themeMode: ThemeMode.system,
       home: const SplashScreen(),
     );
   }
 }
+
+// SPLASH SCREEN
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -46,151 +44,222 @@ class SplashScreen extends StatefulWidget {
 }
 
 class _SplashScreenState extends State<SplashScreen> {
-  Timer? _timer;
+  bool _isChecking = false;
 
   @override
   void initState() {
     super.initState();
 
-    _timer = Timer(
-      const Duration(seconds: 2),
-      _checkLoginStatus,
-    );
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _checkLoginStatus();
+    });
   }
 
   Future<void> _checkLoginStatus() async {
+    if (_isChecking) return;
+    _isChecking = true;
+
+    final user = Supabase.instance.client.auth.currentUser;
+
     if (!mounted) return;
 
-    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) {
+      _openWelcomeScreen();
+      return;
+    }
 
-    if (user != null) {
+    try {
       await UserProfileService.instance.createOrGetProfile(
-        firebaseUid: user.uid,
-        name: user.displayName ?? user.email?.split('@').first ?? 'Event.Go member',
+        firebaseUid: user.id,
+        name: user.userMetadata?['name']?.toString() ?? '',
         email: user.email ?? '',
-        phone: '',
+        phone: user.phone ?? '',
       );
+
       if (!mounted) return;
+
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(
-          builder: (context) => MainDashboardScreen(
-            currentUserId: user.uid,
-          ),
+          builder: (_) => MainDashboardScreen(currentUserId: user.id),
         ),
       );
-    } else {
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(
-          builder: (context) => const LoginScreen(),
-        ),
-      );
+    } catch (e) {
+      debugPrint('Startup profile error: $e');
+
+      if (!mounted) return;
+
+      // Keep the existing fallback behavior.
+      _openWelcomeScreen();
     }
   }
 
-  @override
-  void dispose() {
-    _timer?.cancel();
-    super.dispose();
+  void _openWelcomeScreen() {
+    if (!mounted) return;
+
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(builder: (_) => const WelcomeScreen()),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: Container(
-        width: double.infinity,
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              Color(0xFF1E1B4B),
-              Color(0xFF3730A3),
-              Color(0xFF4F46E5),
-              Color(0xFF818CF8),
-            ],
-          ),
-        ),
-        child: SafeArea(
-          child: Column(
-            children: [
-              const Spacer(flex: 3),
-              Container(
-                height: 112,
-                width: 112,
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(32),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.18),
-                      blurRadius: 30,
-                      offset: const Offset(0, 12),
-                    ),
-                  ],
-                ),
-                child: const Icon(
-                  Icons.confirmation_number_rounded,
-                  size: 58,
-                  color: Color(0xFF4F46E5),
-                ),
+    return const EventGoBrandBackground(
+      child: Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.event_available_rounded, size: 75, color: Colors.white),
+            SizedBox(height: 18),
+            Text(
+              'Event.Go',
+              style: TextStyle(
+                fontSize: 34,
+                fontWeight: FontWeight.bold,
+                color: Colors.white,
+                letterSpacing: 1.2,
               ),
-              const SizedBox(height: 30),
+            ),
+            SizedBox(height: 10),
+            Text(
+              'Discover. Connect. Experience.',
+              style: TextStyle(fontSize: 14, color: Colors.white70),
+            ),
+            SizedBox(height: 35),
+            SizedBox(
+              height: 25,
+              width: 25,
+              child: CircularProgressIndicator(
+                color: Colors.white,
+                strokeWidth: 2,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// WELCOME SCREEN
+
+class WelcomeScreen extends StatelessWidget {
+  const WelcomeScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return EventGoBrandBackground(
+      child: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 28),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Icon(
+                Icons.event_available_rounded,
+                size: 85,
+                color: Colors.white,
+              ),
+              const SizedBox(height: 20),
               const Text(
                 'Event.Go',
                 style: TextStyle(
-                  fontSize: 42,
-                  fontWeight: FontWeight.w800,
+                  fontSize: 38,
+                  fontWeight: FontWeight.bold,
                   color: Colors.white,
-                  letterSpacing: -1.5,
                 ),
               ),
               const SizedBox(height: 12),
               const Text(
-                'Discover. Connect. Experience.',
+                'Discover events. Meet people.\nCreate unforgettable experiences.',
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w500,
+                  fontSize: 16,
+                  height: 1.5,
                   color: Colors.white70,
-                  letterSpacing: 1.1,
                 ),
               ),
-              const Spacer(flex: 2),
-              const SizedBox(
-                height: 25,
-                width: 25,
-                child: CircularProgressIndicator(
-                  color: Colors.white,
-                  strokeWidth: 2.5,
+              const SizedBox(height: 55),
+
+              SizedBox(
+                width: double.infinity,
+                height: 54,
+                child: ElevatedButton(
+                  onPressed: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const LoginScreen()),
+                    );
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.white,
+                    foregroundColor: const Color(0xFF4F46E5),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                  ),
+                  child: const Text(
+                    'Login',
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                  ),
                 ),
               ),
+
               const SizedBox(height: 16),
-              const Text(
-                'Getting things ready...',
-                style: TextStyle(
-                  color: Colors.white70,
-                  fontSize: 12,
-                  letterSpacing: 0.5,
-                ),
-              ),
-              const Spacer(),
-              const Padding(
-                padding: EdgeInsets.only(bottom: 22),
-                child: Text(
-                  'MADE FOR EVERY EXPERIENCE',
-                  style: TextStyle(
-                    color: Colors.white60,
-                    fontSize: 10,
-                    fontWeight: FontWeight.w600,
-                    letterSpacing: 2,
+
+              SizedBox(
+                width: double.infinity,
+                height: 54,
+                child: OutlinedButton(
+                  onPressed: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const RegisterScreen()),
+                    );
+                  },
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: Colors.white,
+                    side: const BorderSide(color: Colors.white, width: 1.5),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                  ),
+                  child: const Text(
+                    'Create Account',
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                   ),
                 ),
               ),
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+// SHARED BRAND BACKGROUND
+
+class EventGoBrandBackground extends StatelessWidget {
+  final Widget child;
+
+  const EventGoBrandBackground({super.key, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: Container(
+        width: double.infinity,
+        height: double.infinity,
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color(0xFF6366F1), Color(0xFF4F46E5), Color(0xFF312E81)],
+          ),
+        ),
+        child: child,
       ),
     );
   }

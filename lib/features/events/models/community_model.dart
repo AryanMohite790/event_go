@@ -6,6 +6,8 @@ class CommunityModel {
   final String category;
   final DateTime createdAt;
   final List<String> memberIds;
+  final bool isPublic;
+  final String coverImageUrl;
 
   const CommunityModel({
     required this.communityId,
@@ -15,6 +17,8 @@ class CommunityModel {
     required this.category,
     required this.createdAt,
     this.memberIds = const [],
+    this.isPublic = true,
+    this.coverImageUrl = '',
   });
 
   Map<String, dynamic> toMap() {
@@ -26,6 +30,8 @@ class CommunityModel {
       'category': category,
       'createdAt': createdAt.toIso8601String(),
       'memberIds': memberIds,
+      'isPublic': isPublic,
+      'coverImageUrl': coverImageUrl,
     };
   }
 
@@ -38,6 +44,8 @@ class CommunityModel {
       category: map['category'] as String,
       createdAt: DateTime.parse(map['createdAt'] as String),
       memberIds: List<String>.from(map['memberIds'] ?? []),
+      isPublic: map['isPublic'] as bool? ?? true,
+      coverImageUrl: map['coverImageUrl'] as String? ?? '',
     );
   }
 
@@ -46,6 +54,8 @@ class CommunityModel {
     String? description,
     String? category,
     List<String>? memberIds,
+    bool? isPublic,
+    String? coverImageUrl,
   }) {
     return CommunityModel(
       communityId: communityId,
@@ -55,6 +65,8 @@ class CommunityModel {
       category: category ?? this.category,
       createdAt: createdAt,
       memberIds: memberIds ?? this.memberIds,
+      isPublic: isPublic ?? this.isPublic,
+      coverImageUrl: coverImageUrl ?? this.coverImageUrl,
     );
   }
 }

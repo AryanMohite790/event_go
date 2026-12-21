@@ -3,6 +3,9 @@ enum AppNotificationType {
   registrationConfirmed,
   staffInvitation,
   ticketCheckedIn,
+  newFollower,
+  followRequest,
+  followRequestAccepted,
   general,
 }
 
@@ -14,8 +17,6 @@ class NotificationModel {
   final AppNotificationType type;
   final DateTime createdAt;
   final bool isRead;
-
-  // New security-related fields
   final String? eventId;
   final String? actorUserId;
 
@@ -70,19 +71,43 @@ class NotificationModel {
   }
 
   factory NotificationModel.fromMap(Map<String, dynamic> map) {
+    final rawType = map['type']?.toString();
+
+    final notificationType = switch (rawType) {
+      'eventPublished' ||
+      'event_published' => AppNotificationType.eventPublished,
+
+      'registrationConfirmed' ||
+      'registration_confirmed' => AppNotificationType.registrationConfirmed,
+
+      'staffInvitation' ||
+      'staff_invitation' => AppNotificationType.staffInvitation,
+
+      'ticketCheckedIn' ||
+      'ticket_checked_in' => AppNotificationType.ticketCheckedIn,
+
+      'newFollower' || 'new_follower' => AppNotificationType.newFollower,
+
+      'followRequest' || 'follow_request' => AppNotificationType.followRequest,
+
+      'followRequestAccepted' ||
+      'follow_request_accepted' => AppNotificationType.followRequestAccepted,
+
+      _ => AppNotificationType.general,
+    };
+
     return NotificationModel(
-      notificationId: map['notificationId'] as String,
-      userId: map['userId'] as String,
-      title: map['title'] as String,
-      message: map['message'] as String,
-      type: AppNotificationType.values.firstWhere(
-        (type) => type.name == map['type'],
-        orElse: () => AppNotificationType.general,
-      ),
-      createdAt: DateTime.parse(map['createdAt'] as String),
+      notificationId: map['notificationId']?.toString() ?? '',
+      userId: map['userId']?.toString() ?? '',
+      title: map['title']?.toString() ?? 'Notification',
+      message: map['message']?.toString() ?? '',
+      type: notificationType,
+      createdAt:
+          DateTime.tryParse(map['createdAt']?.toString() ?? '')?.toLocal() ??
+          DateTime.now(),
       isRead: map['isRead'] as bool? ?? false,
-      eventId: map['eventId'] as String?,
-      actorUserId: map['actorUserId'] as String?,
+      eventId: map['eventId']?.toString(),
+      actorUserId: map['actorUserId']?.toString(),
     );
   }
 }

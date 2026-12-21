@@ -1,33 +1,17 @@
-# Event.Go
+# eventgo_2
 
-Event.Go is a Flutter app for creating event communities, publishing events, registering attendees, issuing QR tickets, and managing check-in.
+A new Flutter project.
 
-## Data and sign-in
+## Getting Started
 
-- Firebase Authentication handles email and password sign-in, account creation, password reset, and sign-out.
-- Community, event, profile, registration, ticket, notification, staff, and permission data is stored locally on the device with `SharedPreferences`.
-- Local app data remains on the device after sign-out. It is not synced across devices or shared between users on different devices. QR check-in therefore needs the relevant event and ticket data on the scanning device.
-- Firebase Cloud Firestore and Firebase Storage are not app dependencies.
+This project is a starting point for a Flutter application.
 
-## Run the app
+A few resources to get you started if this is your first Flutter project:
 
-1. Install Flutter and configure Firebase Authentication for the platforms you plan to run.
-2. Generate or update `lib/firebase_options.dart` with FlutterFire for your Firebase project.
-3. For Android, provide the matching `android/app/google-services.json` and enable Email/Password in Firebase Authentication.
-4. Run `flutter pub get`.
-5. Run `flutter run`.
+- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
+- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
+- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
 
-## Included flows
-
-- Account creation, sign-in, password reset, and profile setup.
-- Community creation and joining.
-- Draft event creation, editing, publishing, cancellation, and deletion.
-- Event registration, cancellation, digital QR tickets, and scanning check-in.
-- Registration history, notifications, attendance analytics, PDF reports, and staff invitations and permissions.
-
-## Verify
-
-```sh
-flutter analyze
-flutter test
-```
+For help getting started with Flutter development, view the
+[online documentation](https://docs.flutter.dev/), which offers tutorials,
+samples, guidance on mobile development, and a full API reference.

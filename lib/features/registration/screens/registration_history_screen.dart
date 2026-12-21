@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 
 import '../models/registration_model.dart';
 import '../services/registration_service.dart';
@@ -7,10 +7,7 @@ import '../../events/services/event_service.dart';
 class RegistrationHistoryScreen extends StatefulWidget {
   final String currentUserId;
 
-  const RegistrationHistoryScreen({
-    super.key,
-    required this.currentUserId,
-  });
+  const RegistrationHistoryScreen({super.key, required this.currentUserId});
 
   @override
   State<RegistrationHistoryScreen> createState() =>
@@ -37,28 +34,30 @@ class _RegistrationHistoryScreenState extends State<RegistrationHistoryScreen> {
     });
 
     try {
-      final registrations =
-          await RegistrationService.instance.getRegistrationsByUser(
-        widget.currentUserId,
-      );
+      final registrations = await RegistrationService.instance
+          .getRegistrationHistory(widget.currentUserId);
 
       final Map<String, String> titles = {};
 
-      for (final registration in registrations) {
-        final event = await EventService.instance.getEventById(
-          registration.eventId,
-        );
+      final eventIds = registrations
+          .map((registration) => registration.eventId)
+          .toSet();
 
-        titles[registration.eventId] = event?.title ?? 'Event unavailable';
+      for (final eventId in eventIds) {
+        final event = await EventService.instance.getEventById(eventId);
+
+        titles[eventId] = event?.title ?? 'Event unavailable';
       }
 
       if (!mounted) return;
 
       setState(() {
         _registrations = registrations;
+
         _eventTitles
           ..clear()
           ..addAll(titles);
+
         _isLoading = false;
       });
     } catch (e) {
@@ -70,6 +69,89 @@ class _RegistrationHistoryScreenState extends State<RegistrationHistoryScreen> {
         _isLoading = false;
       });
     }
+  }
+
+  Color _getStatusColor(RegistrationStatus status) {
+    switch (status) {
+      case RegistrationStatus.checkedIn:
+        return Colors.green;
+      case RegistrationStatus.cancelled:
+        return Colors.red;
+      case RegistrationStatus.registered:
+        return Colors.indigo;
+    }
+  }
+
+  String _getStatusText(RegistrationStatus status) {
+    switch (status) {
+      case RegistrationStatus.checkedIn:
+        return 'Checked In';
+      case RegistrationStatus.cancelled:
+        return 'Cancelled';
+      case RegistrationStatus.registered:
+        return 'Registered';
+    }
+  }
+
+  Widget _buildEmptyState() {
+    return const Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(Icons.history, size: 65, color: Colors.grey),
+          SizedBox(height: 12),
+          Text(
+            'No registration history found.',
+            style: TextStyle(fontSize: 16),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildRegistrationCard(RegistrationModel registration) {
+    final statusColor = _getStatusColor(registration.status);
+
+    return Card(
+      margin: const EdgeInsets.only(bottom: 14),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              _eventTitles[registration.eventId] ?? 'Event unavailable',
+              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 12),
+            Text('Attendee: ${registration.attendeeName}'),
+            const SizedBox(height: 5),
+            Text('Registration ID: ${registration.registrationId}'),
+            const SizedBox(height: 5),
+            Text(
+              'Date: ${registration.registeredAt.day}/'
+              '${registration.registeredAt.month}/'
+              '${registration.registeredAt.year}',
+            ),
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+              decoration: BoxDecoration(
+                color: statusColor.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Text(
+                _getStatusText(registration.status),
+                style: TextStyle(
+                  color: statusColor,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   @override
@@ -86,120 +168,42 @@ class _RegistrationHistoryScreenState extends State<RegistrationHistoryScreen> {
         ],
       ),
       body: _isLoading
-          ? const Center(
-              child: CircularProgressIndicator(),
-            )
+          ? const Center(child: CircularProgressIndicator())
           : _errorMessage != null
-              ? Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const Icon(
-                          Icons.error_outline,
-                          size: 55,
-                          color: Colors.red,
-                        ),
-                        const SizedBox(height: 12),
-                        Text(
-                          _errorMessage!,
-                          textAlign: TextAlign.center,
-                        ),
-                        const SizedBox(height: 16),
-                        ElevatedButton(
-                          onPressed: _loadHistory,
-                          child: const Text('Retry'),
-                        ),
-                      ],
+          ? Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Icon(
+                      Icons.error_outline,
+                      size: 55,
+                      color: Colors.red,
                     ),
-                  ),
-                )
-              : _registrations.isEmpty
-                  ? const Center(
-                      child: Text(
-                        'No registration history found.',
-                        style: TextStyle(fontSize: 16),
-                      ),
-                    )
-                  : RefreshIndicator(
-                      onRefresh: _loadHistory,
-                      child: ListView.builder(
-                        padding: const EdgeInsets.all(16),
-                        itemCount: _registrations.length,
-                        itemBuilder: (context, index) {
-                          final registration = _registrations[index];
-
-                          final isCheckedIn = registration.status ==
-                              RegistrationStatus.checkedIn;
-
-                          final statusText = isCheckedIn
-                              ? 'Checked In'
-                              : registration.status.name.toUpperCase();
-
-                          final statusColor = isCheckedIn
-                              ? Colors.green
-                              : registration.status ==
-                                      RegistrationStatus.cancelled
-                                  ? Colors.red
-                                  : Colors.indigo;
-
-                          return Card(
-                            margin: const EdgeInsets.only(bottom: 14),
-                            child: Padding(
-                              padding: const EdgeInsets.all(16),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    _eventTitles[registration.eventId] ??
-                                        'Event unavailable',
-                                    style: const TextStyle(
-                                      fontSize: 17,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 12),
-                                  Text(
-                                    'Attendee: ${registration.attendeeName}',
-                                  ),
-                                  const SizedBox(height: 5),
-                                  Text(
-                                    'Registration ID: ${registration.registrationId}',
-                                  ),
-                                  const SizedBox(height: 5),
-                                  Text(
-                                    'Date: ${registration.registeredAt.day}/'
-                                    '${registration.registeredAt.month}/'
-                                    '${registration.registeredAt.year}',
-                                  ),
-                                  const SizedBox(height: 12),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 12,
-                                      vertical: 7,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: statusColor.withValues(
-                                        alpha: 0.12,
-                                      ),
-                                      borderRadius: BorderRadius.circular(20),
-                                    ),
-                                    child: Text(
-                                      statusText,
-                                      style: TextStyle(
-                                        color: statusColor,
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          );
-                        },
-                      ),
+                    const SizedBox(height: 12),
+                    Text(_errorMessage!, textAlign: TextAlign.center),
+                    const SizedBox(height: 16),
+                    ElevatedButton(
+                      onPressed: _loadHistory,
+                      child: const Text('Retry'),
                     ),
+                  ],
+                ),
+              ),
+            )
+          : _registrations.isEmpty
+          ? _buildEmptyState()
+          : RefreshIndicator(
+              onRefresh: _loadHistory,
+              child: ListView.builder(
+                padding: const EdgeInsets.all(16),
+                itemCount: _registrations.length,
+                itemBuilder: (context, index) {
+                  return _buildRegistrationCard(_registrations[index]);
+                },
+              ),
+            ),
     );
   }
 }

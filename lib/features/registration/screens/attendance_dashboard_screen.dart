@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 
 import '../models/registration_model.dart';
 import '../services/registration_service.dart';
@@ -8,10 +8,7 @@ import '../../events/services/event_service.dart';
 class AttendanceDashboardScreen extends StatefulWidget {
   final String eventId;
 
-  const AttendanceDashboardScreen({
-    super.key,
-    required this.eventId,
-  });
+  const AttendanceDashboardScreen({super.key, required this.eventId});
 
   @override
   State<AttendanceDashboardScreen> createState() =>
@@ -46,14 +43,10 @@ class _AttendanceDashboardScreenState extends State<AttendanceDashboardScreen> {
     });
 
     try {
-      final event = await EventService.instance.getEventById(
-        widget.eventId,
-      );
+      final event = await EventService.instance.getEventById(widget.eventId);
 
-      final registrations =
-          await RegistrationService.instance.getRegistrationsByEvent(
-        widget.eventId,
-      );
+      final registrations = await RegistrationService.instance
+          .getRegistrationsByEvent(widget.eventId);
 
       if (!mounted) return;
 
@@ -77,9 +70,7 @@ class _AttendanceDashboardScreenState extends State<AttendanceDashboardScreen> {
     if (_isLoading && _event == null) {
       return Scaffold(
         appBar: AppBar(title: const Text('Attendance')),
-        body: const Center(
-          child: CircularProgressIndicator(),
-        ),
+        body: const Center(child: CircularProgressIndicator()),
       );
     }
 
@@ -92,10 +83,7 @@ class _AttendanceDashboardScreenState extends State<AttendanceDashboardScreen> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
-                  _errorMessage!,
-                  textAlign: TextAlign.center,
-                ),
+                Text(_errorMessage!, textAlign: TextAlign.center),
                 const SizedBox(height: 16),
                 ElevatedButton(
                   onPressed: _loadAttendance,
@@ -111,9 +99,7 @@ class _AttendanceDashboardScreenState extends State<AttendanceDashboardScreen> {
     if (_event == null) {
       return Scaffold(
         appBar: AppBar(title: const Text('Attendance')),
-        body: const Center(
-          child: Text('Event not found'),
-        ),
+        body: const Center(child: Text('Event not found')),
       );
     }
 
@@ -135,10 +121,7 @@ class _AttendanceDashboardScreenState extends State<AttendanceDashboardScreen> {
             if (_isLoading) const LinearProgressIndicator(),
             Text(
               _event!.title,
-              style: const TextStyle(
-                fontSize: 21,
-                fontWeight: FontWeight.bold,
-              ),
+              style: const TextStyle(fontSize: 21, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 20),
             Row(
@@ -172,18 +155,13 @@ class _AttendanceDashboardScreenState extends State<AttendanceDashboardScreen> {
             const SizedBox(height: 28),
             const Text(
               'Attendee List',
-              style: TextStyle(
-                fontSize: 19,
-                fontWeight: FontWeight.bold,
-              ),
+              style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 12),
             if (_registrations.isEmpty)
               const Padding(
                 padding: EdgeInsets.all(30),
-                child: Center(
-                  child: Text('No registrations yet'),
-                ),
+                child: Center(child: Text('No registrations yet')),
               )
             else
               ..._registrations.map(_buildAttendeeCard),
@@ -203,9 +181,7 @@ class _AttendanceDashboardScreenState extends State<AttendanceDashboardScreen> {
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        side: BorderSide(
-          color: color.withValues(alpha: 0.25),
-        ),
+        side: BorderSide(color: color.withValues(alpha: 0.25)),
       ),
       child: Padding(
         padding: const EdgeInsets.all(18),
@@ -222,10 +198,7 @@ class _AttendanceDashboardScreenState extends State<AttendanceDashboardScreen> {
                 children: [
                   Text(
                     title,
-                    style: TextStyle(
-                      color: Colors.grey.shade600,
-                      fontSize: 13,
-                    ),
+                    style: TextStyle(color: Colors.grey.shade600, fontSize: 13),
                   ),
                   const SizedBox(height: 5),
                   Text(
@@ -261,9 +234,7 @@ class _AttendanceDashboardScreenState extends State<AttendanceDashboardScreen> {
         ),
         title: Text(
           registration.attendeeName,
-          style: const TextStyle(
-            fontWeight: FontWeight.w600,
-          ),
+          style: const TextStyle(fontWeight: FontWeight.w600),
         ),
         subtitle: Column(
           crossAxisAlignment: CrossAxisAlignment.start,

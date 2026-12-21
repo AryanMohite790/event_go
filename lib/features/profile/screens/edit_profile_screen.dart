@@ -1,12 +1,13 @@
 import 'dart:io';
 
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../../core/theme/app_colors.dart';
 
 class EditProfileScreen extends StatefulWidget {
   final String name;
+  final String username;
   final String email;
   final String phone;
   final String imagePath;
@@ -14,6 +15,7 @@ class EditProfileScreen extends StatefulWidget {
   const EditProfileScreen({
     super.key,
     required this.name,
+    this.username = '',
     required this.email,
     required this.phone,
     this.imagePath = '',
@@ -28,6 +30,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   final ImagePicker _picker = ImagePicker();
 
   late final TextEditingController _nameController;
+  late final TextEditingController _usernameController;
   late final TextEditingController _phoneController;
 
   File? _selectedImage;
@@ -37,6 +40,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     super.initState();
 
     _nameController = TextEditingController(text: widget.name);
+    _usernameController = TextEditingController(text: widget.username);
     _phoneController = TextEditingController(text: widget.phone);
 
     if (widget.imagePath.isNotEmpty && File(widget.imagePath).existsSync()) {
@@ -47,14 +51,14 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   @override
   void dispose() {
     _nameController.dispose();
+    _usernameController.dispose();
     _phoneController.dispose();
     super.dispose();
   }
 
-  // PICK PROFILE IMAGE
   Future<void> _pickImage() async {
     try {
-      final XFile? image = await _picker.pickImage(
+      final image = await _picker.pickImage(
         source: ImageSource.gallery,
         imageQuality: 80,
       );
@@ -64,28 +68,56 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       setState(() {
         _selectedImage = File(image.path);
       });
-    } catch (e) {
+    } catch (_) {
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Unable to select image. Please try again.'),
-          behavior: SnackBarBehavior.floating,
         ),
       );
     }
   }
 
-  // SAVE PROFILE
   void _saveProfile() {
     if (!_formKey.currentState!.validate()) return;
 
     Navigator.pop(context, {
       'name': _nameController.text.trim(),
+      'username': _usernameController.text.trim().toLowerCase(),
       'email': widget.email,
       'phone': _phoneController.text.trim(),
       'imagePath': _selectedImage?.path ?? widget.imagePath,
     });
+  }
+
+  InputDecoration _decoration(String hint, IconData icon) {
+    final theme = Theme.of(context);
+
+    return InputDecoration(
+      hintText: hint,
+      prefixIcon: Icon(icon, color: AppColors.primary),
+      filled: true,
+      fillColor: theme.cardColor,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 17),
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: BorderSide(color: theme.dividerColor),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: AppColors.primary, width: 1.5),
+      ),
+    );
+  }
+
+  Widget _buildFieldLabel(String label) {
+    return Text(
+      label,
+      style: Theme.of(context).textTheme.titleSmall
+          ?.copyWith(fontWeight: FontWeight.w600),
+    );
   }
 
   @override
@@ -107,7 +139,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // PROFILE PHOTO CARD
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.symmetric(vertical: 25),
@@ -130,8 +161,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                           ),
                           child: CircleAvatar(
                             radius: 52,
-                            backgroundColor:
-                                AppColors.primary.withValues(alpha: 0.15),
+                            backgroundColor: AppColors.primary.withValues(
+                              alpha: 0.15,
+                            ),
                             backgroundImage: _selectedImage != null
                                 ? FileImage(_selectedImage!)
                                 : null,
@@ -187,7 +219,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
               const SizedBox(height: 28),
 
-              // PERSONAL DETAILS
               Text(
                 'Personal Details',
                 style: theme.textTheme.titleLarge?.copyWith(
@@ -204,10 +235,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
               const SizedBox(height: 22),
 
-              // FULL NAME
               _buildFieldLabel('Full Name'),
               const SizedBox(height: 9),
-
               TextFormField(
                 controller: _nameController,
                 textCapitalization: TextCapitalization.words,
@@ -216,12 +245,39 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   Icons.person_outline,
                 ),
                 validator: (value) {
-                  if (value == null || value.trim().isEmpty) {
-                    return 'Please enter your name';
+                  if (value == null || value.trim().length < 2) {
+                    return 'Enter a valid name (at least 2 characters)';
+                  }
+                  return null;
+                },
+              ),
+
+              const SizedBox(height: 20),
+
+              _buildFieldLabel('Username'),
+              const SizedBox(height: 9),
+              TextFormField(
+                controller: _usernameController,
+                textCapitalization: TextCapitalization.none,
+                autocorrect: false,
+                decoration:
+                    _decoration(
+                      'Choose a unique username',
+                      Icons.alternate_email,
+                    ).copyWith(
+                      prefixText: '@',
+                      helperText:
+                          '3–20 characters. Letters, numbers and _ only.',
+                    ),
+                validator: (value) {
+                  final username = value?.trim().toLowerCase() ?? '';
+
+                  if (username.isEmpty) {
+                    return 'Please enter a username';
                   }
 
-                  if (value.trim().length < 2) {
-                    return 'Name must contain at least 2 characters';
+                  if (!RegExp(r'^[a-z0-9_]{3,20}$').hasMatch(username)) {
+                    return 'Use 3–20 lowercase letters, numbers or underscores';
                   }
 
                   return null;
@@ -230,30 +286,21 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
               const SizedBox(height: 20),
 
-              // EMAIL ADDRESS
               _buildFieldLabel('Email Address'),
               const SizedBox(height: 9),
-
               TextFormField(
                 initialValue: widget.email,
                 readOnly: true,
-                decoration: _decoration(
-                  'Email address',
-                  Icons.email_outlined,
-                ).copyWith(
-                  suffixIcon: const Icon(
-                    Icons.lock_outline,
-                    size: 19,
-                  ),
-                ),
+                decoration: _decoration('Email address', Icons.email_outlined)
+                    .copyWith(
+                      suffixIcon: const Icon(Icons.lock_outline, size: 19),
+                    ),
               ),
 
               const SizedBox(height: 20),
 
-              // PHONE NUMBER
               _buildFieldLabel('Phone Number'),
               const SizedBox(height: 9),
-
               TextFormField(
                 controller: _phoneController,
                 keyboardType: TextInputType.phone,
@@ -267,14 +314,12 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                       !RegExp(r'^[0-9]{10}$').hasMatch(value.trim())) {
                     return 'Enter a valid 10-digit phone number';
                   }
-
                   return null;
                 },
               ),
 
               const SizedBox(height: 30),
 
-              // SAVE BUTTON
               SizedBox(
                 width: double.infinity,
                 height: 55,
@@ -283,10 +328,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   icon: const Icon(Icons.check_circle_outline),
                   label: const Text(
                     'Save Changes',
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                    ),
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                   ),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.primary,
@@ -312,65 +354,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               ),
             ],
           ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildFieldLabel(String label) {
-    return Text(
-      label,
-      style: Theme.of(context).textTheme.titleSmall?.copyWith(
-            fontWeight: FontWeight.w600,
-          ),
-    );
-  }
-
-  InputDecoration _decoration(String hint, IconData icon) {
-    final theme = Theme.of(context);
-
-    return InputDecoration(
-      hintText: hint,
-      prefixIcon: Icon(
-        icon,
-        color: AppColors.primary,
-      ),
-      filled: true,
-      fillColor: theme.cardColor,
-      contentPadding: const EdgeInsets.symmetric(
-        horizontal: 16,
-        vertical: 17,
-      ),
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14),
-        borderSide: BorderSide(
-          color: theme.dividerColor,
-        ),
-      ),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14),
-        borderSide: BorderSide(
-          color: theme.dividerColor,
-        ),
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(
-          color: AppColors.primary,
-          width: 1.5,
-        ),
-      ),
-      errorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(
-          color: AppColors.error,
-        ),
-      ),
-      focusedErrorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(
-          color: AppColors.error,
-          width: 1.5,
         ),
       ),
     );

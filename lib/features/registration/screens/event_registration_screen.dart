@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 
 import '../../events/services/event_service.dart';
 import '../../events/models/event_model.dart';
@@ -59,10 +59,8 @@ class _EventRegistrationScreenState extends State<EventRegistrationScreen> {
         return;
       }
 
-      final registrations =
-          await RegistrationService.instance.getRegistrationsByUser(
-        widget.currentUserId,
-      );
+      final registrations = await RegistrationService.instance
+          .getRegistrationsByUser(widget.currentUserId);
 
       RegistrationModel? existingRegistration;
 
@@ -117,8 +115,9 @@ class _EventRegistrationScreenState extends State<EventRegistrationScreen> {
         throw Exception('Registration failed. Please try again.');
       }
 
-      final ticket =
-          await TicketService.instance.createTicketForRegistration(result);
+      final ticket = await TicketService.instance.createTicketForRegistration(
+        result,
+      );
 
       if (!mounted) return;
 
@@ -140,11 +139,8 @@ class _EventRegistrationScreenState extends State<EventRegistrationScreen> {
         _isSubmitting = false;
       });
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(error.toString()),
-        ),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(error.toString())));
     }
   }
 
@@ -159,11 +155,8 @@ class _EventRegistrationScreenState extends State<EventRegistrationScreen> {
       if (!mounted) return;
 
       if (ticket == null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Ticket not found.'),
-          ),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('Ticket not found.')));
         return;
       }
 
@@ -176,11 +169,9 @@ class _EventRegistrationScreenState extends State<EventRegistrationScreen> {
     } catch (error) {
       if (!mounted) return;
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Unable to open ticket: $error'),
-        ),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Unable to open ticket: $error')));
     }
   }
 
@@ -196,9 +187,7 @@ class _EventRegistrationScreenState extends State<EventRegistrationScreen> {
     if (_isLoading) {
       return Scaffold(
         appBar: AppBar(title: const Text('Registration')),
-        body: const Center(
-          child: CircularProgressIndicator(),
-        ),
+        body: const Center(child: CircularProgressIndicator()),
       );
     }
 
@@ -211,10 +200,7 @@ class _EventRegistrationScreenState extends State<EventRegistrationScreen> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
-                  _errorMessage!,
-                  textAlign: TextAlign.center,
-                ),
+                Text(_errorMessage!, textAlign: TextAlign.center),
                 const SizedBox(height: 16),
                 ElevatedButton(
                   onPressed: _loadData,
@@ -232,9 +218,7 @@ class _EventRegistrationScreenState extends State<EventRegistrationScreen> {
     if (event == null) {
       return Scaffold(
         appBar: AppBar(title: const Text('Registration')),
-        body: const Center(
-          child: Text('Event not found.'),
-        ),
+        body: const Center(child: Text('Event not found.')),
       );
     }
 
@@ -267,12 +251,7 @@ class _EventRegistrationScreenState extends State<EventRegistrationScreen> {
                 ),
               ),
               const SizedBox(height: 8),
-              Text(
-                event.venue,
-                style: const TextStyle(
-                  color: Colors.grey,
-                ),
-              ),
+              Text(event.venue, style: const TextStyle(color: Colors.grey)),
               const SizedBox(height: 28),
               if (_registration != null) ...[
                 const Center(
@@ -286,10 +265,7 @@ class _EventRegistrationScreenState extends State<EventRegistrationScreen> {
                 const Center(
                   child: Text(
                     'You are already registered!',
-                    style: TextStyle(
-                      fontSize: 19,
-                      fontWeight: FontWeight.bold,
-                    ),
+                    style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold),
                   ),
                 ),
                 const SizedBox(height: 20),
@@ -304,10 +280,7 @@ class _EventRegistrationScreenState extends State<EventRegistrationScreen> {
               ] else ...[
                 const Text(
                   'Attendee Details',
-                  style: TextStyle(
-                    fontSize: 19,
-                    fontWeight: FontWeight.bold,
-                  ),
+                  style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold),
                 ),
                 const SizedBox(height: 18),
                 TextFormField(
@@ -352,9 +325,7 @@ class _EventRegistrationScreenState extends State<EventRegistrationScreen> {
                         ? const SizedBox(
                             height: 18,
                             width: 18,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                            ),
+                            child: CircularProgressIndicator(strokeWidth: 2),
                           )
                         : const Icon(Icons.confirmation_number),
                     label: Text(

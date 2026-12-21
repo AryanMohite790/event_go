@@ -13,15 +13,18 @@ class AnalyticsService {
     int totalRegistrations = 0;
     int totalCheckedIn = 0;
 
-    for (final event in events) {
-      totalRegistrations +=
-          await RegistrationService.instance.getRegistrationCount(
-        event.eventId,
-      );
+    // One round trip per event, all in parallel.
+    final counts = await Future.wait(events.map((event) async {
+      final results = await Future.wait([
+        RegistrationService.instance.getRegistrationCount(event.eventId),
+        RegistrationService.instance.getCheckedInCount(event.eventId),
+      ]);
+      return (registered: results[0], checkedIn: results[1]);
+    }));
 
-      totalCheckedIn += await RegistrationService.instance.getCheckedInCount(
-        event.eventId,
-      );
+    for (final c in counts) {
+      totalRegistrations += c.registered;
+      totalCheckedIn += c.checkedIn;
     }
 
     final totalPending = totalRegistrations - totalCheckedIn;

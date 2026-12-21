@@ -1,5 +1,7 @@
 import 'dart:io';
-import 'package:material_ui/material_ui.dart';
+
+import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../profile/services/user_profile_service.dart';
@@ -8,7 +10,10 @@ import '../services/role_management_service.dart';
 import 'staff_permissions_screen.dart';
 
 class StaffManagementScreen extends StatefulWidget {
-  const StaffManagementScreen({super.key});
+  final String? eventId;
+  final String? hostUserId;
+
+  const StaffManagementScreen({super.key, this.eventId, this.hostUserId});
 
   @override
   State<StaffManagementScreen> createState() => _StaffManagementScreenState();
@@ -19,8 +24,13 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
 
   final TextEditingController _userIdController = TextEditingController();
 
-  final String _hostUserId = 'EVG-000001';
-  final String _eventId = 'EVT-10001';
+  String get _hostUserId {
+    final user = Supabase.instance.client.auth.currentUser;
+
+    return widget.hostUserId ?? UserProfileService.evgIdFor(user?.id ?? '');
+  }
+
+  String get _eventId => widget.eventId ?? 'EVT-10001';
 
   List<StaffInvitation> _invitations = [];
 
@@ -49,15 +59,19 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
     _loadInvitations(showLoader: true);
   }
 
-  Future<void> _loadInvitations({
-    bool showLoader = false,
-  }) async {
+  Future<void> _loadInvitations({bool showLoader = false}) async {
     if (showLoader && mounted) {
       setState(() => _isLoading = true);
     }
 
     try {
       final invitations = await _service.getInvitationsByEvent(_eventId);
+
+      try {
+        await UserProfileService.instance.loadProfiles(
+          invitations.map((i) => i.invitedUserId),
+        );
+      } catch (_) {}
 
       if (!mounted) return;
 
@@ -70,9 +84,7 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
 
       setState(() => _isLoading = false);
 
-      _showMessage(
-        e.toString().replaceFirst('Exception: ', ''),
-      );
+      _showMessage(e.toString().replaceFirst('Exception: ', ''));
     }
   }
 
@@ -113,9 +125,7 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
     } catch (e) {
       if (!mounted) return;
 
-      _showMessage(
-        e.toString().replaceFirst('Exception: ', ''),
-      );
+      _showMessage(e.toString().replaceFirst('Exception: ', ''));
     } finally {
       if (mounted) {
         setState(() => _isInviting = false);
@@ -127,10 +137,7 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
     if (!mounted) return;
 
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        behavior: SnackBarBehavior.floating,
-      ),
+      SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),
     );
   }
 
@@ -138,10 +145,8 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
     await Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => StaffPermissionsScreen(
-          eventId: _eventId,
-          staffUserId: userId,
-        ),
+        builder: (_) =>
+            StaffPermissionsScreen(eventId: _eventId, staffUserId: userId),
       ),
     );
 
@@ -181,10 +186,7 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
     if (confirm != true || !mounted) return;
 
     try {
-      await _service.removeStaff(
-        eventId: _eventId,
-        userId: userId,
-      );
+      await _service.removeStaff(eventId: _eventId, userId: userId);
 
       if (!mounted) return;
 
@@ -196,34 +198,23 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
     } catch (e) {
       if (!mounted) return;
 
-      _showMessage(
-        e.toString().replaceFirst('Exception: ', ''),
-      );
+      _showMessage(e.toString().replaceFirst('Exception: ', ''));
     }
   }
 
-  Widget _sectionTitle(
-    String title,
-    int count, {
-    Color? color,
-  }) {
+  Widget _sectionTitle(String title, int count, {Color? color}) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 14, top: 26),
       child: Row(
         children: [
           Text(
             title,
-            style: Theme.of(context)
-                .textTheme
-                .titleMedium
+            style: Theme.of(context).textTheme.titleMedium
                 ?.copyWith(fontWeight: FontWeight.w800),
           ),
           const SizedBox(width: 9),
           Container(
-            padding: const EdgeInsets.symmetric(
-              horizontal: 9,
-              vertical: 3,
-            ),
+            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
             decoration: BoxDecoration(
               color: (color ?? AppColors.primary).withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(20),
@@ -356,26 +347,15 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
     return Card(
       margin: const EdgeInsets.only(bottom: 10),
       child: ListTile(
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 15,
-          vertical: 5,
-        ),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 15, vertical: 5),
         leading: _memberAvatar(userId),
         title: Text(
           _memberName(userId),
-          style: const TextStyle(
-            fontWeight: FontWeight.w700,
-          ),
+          style: const TextStyle(fontWeight: FontWeight.w700),
         ),
-        subtitle: Text(
-          userId,
-          style: const TextStyle(fontSize: 12),
-        ),
+        subtitle: Text(userId, style: const TextStyle(fontSize: 12)),
         trailing: Container(
-          padding: const EdgeInsets.symmetric(
-            horizontal: 10,
-            vertical: 6,
-          ),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
           decoration: BoxDecoration(
             color: AppColors.error.withValues(alpha: 0.1),
             borderRadius: BorderRadius.circular(20),
@@ -405,28 +385,20 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
     final rejected = _rejectedInvitations;
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Staff Management'),
-      ),
+      appBar: AppBar(title: const Text('Staff Management')),
       body: SafeArea(
         child: _isLoading
-            ? const Center(
-                child: CircularProgressIndicator(),
-              )
+            ? const Center(child: CircularProgressIndicator())
             : RefreshIndicator(
                 onRefresh: _loadInvitations,
                 child: ListView(
                   padding: const EdgeInsets.all(20),
                   children: [
-                    // HEADER
                     Container(
                       padding: const EdgeInsets.all(21),
                       decoration: BoxDecoration(
                         gradient: const LinearGradient(
-                          colors: [
-                            Color(0xFF4F46E5),
-                            Color(0xFF7C3AED),
-                          ],
+                          colors: [Color(0xFF4F46E5), Color(0xFF7C3AED)],
                           begin: Alignment.topLeft,
                           end: Alignment.bottomRight,
                         ),
@@ -460,22 +432,15 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
                           const SizedBox(height: 18),
                           Row(
                             children: [
-                              _headerStat(
-                                'Staff Members',
-                                '${staff.length}',
-                              ),
+                              _headerStat('Staff Members', '${staff.length}'),
                               const SizedBox(width: 25),
-                              _headerStat(
-                                'Rejected',
-                                '${rejected.length}',
-                              ),
+                              _headerStat('Rejected', '${rejected.length}'),
                             ],
                           ),
                         ],
                       ),
                     ),
 
-                    // INVITE SECTION
                     _sectionTitle('Invite Staff', 1),
                     Card(
                       child: Padding(
@@ -485,9 +450,7 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
                           children: [
                             const Text(
                               'Enter member EVG ID',
-                              style: TextStyle(
-                                fontWeight: FontWeight.w700,
-                              ),
+                              style: TextStyle(fontWeight: FontWeight.w700),
                             ),
                             const SizedBox(height: 12),
                             TextField(
@@ -512,9 +475,7 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
                                           strokeWidth: 2,
                                         ),
                                       )
-                                    : const Icon(
-                                        Icons.person_add_alt_1,
-                                      ),
+                                    : const Icon(Icons.person_add_alt_1),
                                 label: Text(
                                   _isInviting
                                       ? 'Sending...'
@@ -527,7 +488,6 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
                       ),
                     ),
 
-                    // STAFF MEMBERS
                     _sectionTitle('Staff Members', staff.length),
                     if (staff.isEmpty)
                       _emptyState(
@@ -538,7 +498,6 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
                     else
                       ...staff.map(_staffCard),
 
-                    // REJECTED INVITATIONS
                     _sectionTitle(
                       'Rejected Invitations',
                       rejected.length,
@@ -584,22 +543,13 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
     );
   }
 
-  Widget _emptyState(
-    IconData icon,
-    String title,
-    String subtitle,
-  ) {
+  Widget _emptyState(IconData icon, String title, String subtitle) {
     return Container(
-      padding: const EdgeInsets.symmetric(
-        vertical: 25,
-        horizontal: 15,
-      ),
+      padding: const EdgeInsets.symmetric(vertical: 25, horizontal: 15),
       decoration: BoxDecoration(
         color: Theme.of(context).cardTheme.color,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(
-          color: Theme.of(context).dividerColor,
-        ),
+        border: Border.all(color: Theme.of(context).dividerColor),
       ),
       child: Column(
         children: [
@@ -609,12 +559,7 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
             color: Theme.of(context).textTheme.bodySmall?.color,
           ),
           const SizedBox(height: 10),
-          Text(
-            title,
-            style: const TextStyle(
-              fontWeight: FontWeight.w700,
-            ),
-          ),
+          Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
           const SizedBox(height: 5),
           Text(
             subtitle,

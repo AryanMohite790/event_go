@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 
 import '../services/ticket_service.dart';
 import '../../events/services/event_service.dart';
@@ -8,10 +8,7 @@ import 'digital_ticket_screen.dart';
 class MyTicketsScreen extends StatefulWidget {
   final String currentUserId;
 
-  const MyTicketsScreen({
-    super.key,
-    required this.currentUserId,
-  });
+  const MyTicketsScreen({super.key, required this.currentUserId});
 
   @override
   State<MyTicketsScreen> createState() => _MyTicketsScreenState();
@@ -37,8 +34,9 @@ class _MyTicketsScreenState extends State<MyTicketsScreen> {
     });
 
     try {
-      final tickets =
-          await TicketService.instance.getTicketsByUser(widget.currentUserId);
+      final tickets = await TicketService.instance.getTicketsByUser(
+        widget.currentUserId,
+      );
 
       final Map<String, String> titles = {};
 
@@ -80,10 +78,7 @@ class _MyTicketsScreenState extends State<MyTicketsScreen> {
           SizedBox(height: 15),
           Text(
             'No tickets yet',
-            style: TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
-            ),
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
           ),
           SizedBox(height: 6),
           Text(
@@ -109,109 +104,94 @@ class _MyTicketsScreenState extends State<MyTicketsScreen> {
         ],
       ),
       body: _isLoading
-          ? const Center(
-              child: CircularProgressIndicator(),
-            )
+          ? const Center(child: CircularProgressIndicator())
           : _errorMessage != null
-              ? Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const Icon(
-                          Icons.error_outline,
-                          size: 55,
-                          color: Colors.red,
-                        ),
-                        const SizedBox(height: 12),
-                        Text(
-                          _errorMessage!,
-                          textAlign: TextAlign.center,
-                        ),
-                        const SizedBox(height: 16),
-                        ElevatedButton(
-                          onPressed: _loadTickets,
-                          child: const Text('Retry'),
-                        ),
-                      ],
+          ? Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Icon(
+                      Icons.error_outline,
+                      size: 55,
+                      color: Colors.red,
                     ),
-                  ),
-                )
-              : _tickets.isEmpty
-                  ? _emptyState()
-                  : RefreshIndicator(
-                      onRefresh: _loadTickets,
-                      child: ListView.builder(
-                        padding: const EdgeInsets.all(16),
-                        itemCount: _tickets.length,
-                        itemBuilder: (context, index) {
-                          final ticket = _tickets[index];
+                    const SizedBox(height: 12),
+                    Text(_errorMessage!, textAlign: TextAlign.center),
+                    const SizedBox(height: 16),
+                    ElevatedButton(
+                      onPressed: _loadTickets,
+                      child: const Text('Retry'),
+                    ),
+                  ],
+                ),
+              ),
+            )
+          : _tickets.isEmpty
+          ? _emptyState()
+          : RefreshIndicator(
+              onRefresh: _loadTickets,
+              child: ListView.builder(
+                padding: const EdgeInsets.all(16),
+                itemCount: _tickets.length,
+                itemBuilder: (context, index) {
+                  final ticket = _tickets[index];
 
-                          return Card(
-                            margin: const EdgeInsets.only(bottom: 14),
-                            elevation: 1,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(16),
-                            ),
-                            child: ListTile(
-                              contentPadding: const EdgeInsets.all(16),
-                              leading: const CircleAvatar(
-                                backgroundColor: Color(0xFFE0E7FF),
-                                child: Icon(
-                                  Icons.confirmation_number,
-                                  color: Color(0xFF4F46E5),
-                                ),
-                              ),
-                              title: Text(
-                                _eventTitles[ticket.eventId] ??
-                                    'Event unavailable',
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                              subtitle: Padding(
-                                padding: const EdgeInsets.only(top: 8),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      'Attendee: ${ticket.attendeeName}',
-                                    ),
-                                    const SizedBox(height: 4),
-                                    Text('Ticket ID: ${ticket.ticketId}'),
-                                    const SizedBox(height: 7),
-                                    Text(
-                                      ticket.isUsed ? 'Used' : 'Unused',
-                                      style: TextStyle(
-                                        color: ticket.isUsed
-                                            ? Colors.green
-                                            : Colors.orange,
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              trailing: const Icon(
-                                Icons.arrow_forward_ios,
-                                size: 16,
-                              ),
-                              onTap: () {
-                                Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (_) => DigitalTicketScreen(
-                                      ticket: ticket,
-                                    ),
-                                  ),
-                                );
-                              },
-                            ),
-                          );
-                        },
-                      ),
+                  return Card(
+                    margin: const EdgeInsets.only(bottom: 14),
+                    elevation: 1,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
                     ),
+                    child: ListTile(
+                      contentPadding: const EdgeInsets.all(16),
+                      leading: const CircleAvatar(
+                        backgroundColor: Color(0xFFE0E7FF),
+                        child: Icon(
+                          Icons.confirmation_number,
+                          color: Color(0xFF4F46E5),
+                        ),
+                      ),
+                      title: Text(
+                        _eventTitles[ticket.eventId] ?? 'Event unavailable',
+                        style: const TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                      subtitle: Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('Attendee: ${ticket.attendeeName}'),
+                            const SizedBox(height: 4),
+                            Text('Ticket ID: ${ticket.ticketId}'),
+                            const SizedBox(height: 7),
+                            Text(
+                              ticket.isUsed ? 'Used' : 'Unused',
+                              style: TextStyle(
+                                color: ticket.isUsed
+                                    ? Colors.green
+                                    : Colors.orange,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => DigitalTicketScreen(ticket: ticket),
+                          ),
+                        );
+                      },
+                    ),
+                  );
+                },
+              ),
+            ),
     );
   }
 }

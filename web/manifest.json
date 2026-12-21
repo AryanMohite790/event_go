@@ -1,6 +1,6 @@
 {
-    "name": "event_go",
-    "short_name": "event_go",
+    "name": "eventgo_2",
+    "short_name": "eventgo_2",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",

@@ -1,4 +1,4 @@
-package com.example.event_go
+package com.example.eventgo_2
 
 import io.flutter.embedding.android.FlutterActivity
 

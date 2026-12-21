@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 import '../models/ticket_model.dart';
@@ -8,10 +8,7 @@ import '../../events/services/event_service.dart';
 class DigitalTicketScreen extends StatefulWidget {
   final TicketModel ticket;
 
-  const DigitalTicketScreen({
-    super.key,
-    required this.ticket,
-  });
+  const DigitalTicketScreen({super.key, required this.ticket});
 
   @override
   State<DigitalTicketScreen> createState() => _DigitalTicketScreenState();
@@ -55,10 +52,7 @@ class _DigitalTicketScreenState extends State<DigitalTicketScreen> {
     final ticket = widget.ticket;
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('My Digital Ticket'),
-        centerTitle: true,
-      ),
+      appBar: AppBar(title: const Text('My Digital Ticket'), centerTitle: true),
       body: Center(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(20),
@@ -80,10 +74,7 @@ class _DigitalTicketScreenState extends State<DigitalTicketScreen> {
                   const SizedBox(height: 12),
                   const Text(
                     'Your Ticket is Ready!',
-                    style: TextStyle(
-                      fontSize: 22,
-                      fontWeight: FontWeight.bold,
-                    ),
+                    style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 8),
                   if (_isLoading)
@@ -92,10 +83,7 @@ class _DigitalTicketScreenState extends State<DigitalTicketScreen> {
                     Text(
                       _event?.title ?? (_errorMessage ?? 'Event.Go Event'),
                       textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        fontSize: 16,
-                        color: Colors.grey,
-                      ),
+                      style: const TextStyle(fontSize: 16, color: Colors.grey),
                     ),
                   const SizedBox(height: 24),
                   Container(
@@ -130,10 +118,7 @@ class _DigitalTicketScreenState extends State<DigitalTicketScreen> {
                   const Divider(height: 32),
                   _infoRow('Attendee', ticket.attendeeName),
                   _infoRow('Registration ID', ticket.registrationId),
-                  _infoRow(
-                    'Ticket Status',
-                    ticket.isUsed ? 'Used' : 'Valid',
-                  ),
+                  _infoRow('Ticket Status', ticket.isUsed ? 'Used' : 'Valid'),
                   const SizedBox(height: 20),
                   const Text(
                     'Show this QR code at the event entrance.',
@@ -165,19 +150,14 @@ class _DigitalTicketScreenState extends State<DigitalTicketScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Expanded(
-            child: Text(
-              label,
-              style: const TextStyle(color: Colors.grey),
-            ),
+            child: Text(label, style: const TextStyle(color: Colors.grey)),
           ),
           const SizedBox(width: 12),
           Expanded(
             child: Text(
               value,
               textAlign: TextAlign.end,
-              style: const TextStyle(
-                fontWeight: FontWeight.w600,
-              ),
+              style: const TextStyle(fontWeight: FontWeight.w600),
             ),
           ),
         ],

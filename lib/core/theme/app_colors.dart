@@ -1,40 +1,41 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 
 class AppColors {
   AppColors._();
 
-  // BRAND
-  static const Color primary = Color(0xFF4F46E5);
-  static const Color primaryLight = Color(0xFF6366F1);
-  static const Color darkPrimary = Color(0xFF818CF8);
-  static const Color lightIndigo = Color(0xFFE0E7FF);
+  // EVENT.GO BRAND
+  static const Color primary = Color(0xFFF04465);
+  static const Color primaryLight = Color(0xFFFF6B81);
+  static const Color darkPrimary = Color(0xFFFF718B);
+
+  static const Color accentPink = Color(0xFFEC4899);
+  static const Color accentBlue = Color(0xFF4F8DF7);
+  static const Color lightIndigo = Color(0xFFFFE4E9);
 
   // LIGHT THEME
-  static const Color lightBackground = Color(0xFFF8FAFC);
+  static const Color lightBackground = Color(0xFFFFF7F8);
   static const Color lightSurface = Color(0xFFFFFFFF);
-  static const Color lightText = Color(0xFF172554);
-  static const Color lightSecondaryText = Color(0xFF64748B);
-  static const Color lightBorder = Color(0xFFE2E8F0);
+  static const Color lightText = Color(0xFF241820);
+  static const Color lightSecondaryText = Color(0xFF786873);
+  static const Color lightBorder = Color(0xFFF0DCE2);
+  static const Color lightCard = Color(0xFFFFFFFF);
+  static const Color lightInput = Color(0xFFFFF1F4);
 
   // DARK THEME
-  static const Color darkBackground = Color(0xFF0B1020);
-  static const Color darkSurface = Color(0xFF111827);
-  static const Color darkText = Color(0xFFF8FAFC);
-  static const Color darkSecondaryText = Color(0xFF94A3B8);
-  static const Color darkBorder = Color(0xFF263247);
+  static const Color darkBackground = Color(0xFF171218);
+  static const Color darkSurface = Color(0xFF211A22);
+  static const Color darkCard = Color(0xFF29212B);
+  static const Color darkInput = Color(0xFF302632);
+  static const Color darkText = Color(0xFFFFF5F8);
+  static const Color darkSecondaryText = Color(0xFFC1B2BE);
+  static const Color darkBorder = Color(0xFF493844);
 
   // STATUS COLORS
   static const Color success = Color(0xFF10B981);
   static const Color error = Color(0xFFEF4444);
   static const Color warning = Color(0xFFF59E0B);
-  static const Color info = Color(0xFF0EA5E9);
+  static const Color info = accentBlue;
 
-  // EXTRA UI COLORS
-  static const Color lightCard = Color(0xFFFFFFFF);
-  static const Color darkCard = Color(0xFF151F32);
-
-  static const Color lightInput = Color(0xFFF1F5F9);
-  static const Color darkInput = Color(0xFF1E293B);
-
+  // COMMON
   static const Color overlay = Color(0x80000000);
 }

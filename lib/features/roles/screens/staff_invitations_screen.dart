@@ -1,6 +1,8 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/theme/app_colors.dart';
+import '../../profile/services/user_profile_service.dart';
 import '../models/staff_invitation.dart';
 import '../services/role_management_service.dart';
 
@@ -14,8 +16,11 @@ class StaffInvitationsScreen extends StatefulWidget {
 class _StaffInvitationsScreenState extends State<StaffInvitationsScreen> {
   final RoleManagementService _service = RoleManagementService.instance;
 
-  // Temporary test account ID
-  final String _currentUserId = 'EVG-123456';
+  // Signed-in user's EVG ID.
+  String get _currentUserId {
+    final user = Supabase.instance.client.auth.currentUser;
+    return UserProfileService.evgIdFor(user?.id ?? '');
+  }
 
   List<StaffInvitation> _invitations = [];
 
@@ -55,9 +60,7 @@ class _StaffInvitationsScreenState extends State<StaffInvitationsScreen> {
 
       setState(() => _isLoading = false);
 
-      _showMessage(
-        e.toString().replaceFirst('Exception: ', ''),
-      );
+      _showMessage(e.toString().replaceFirst('Exception: ', ''));
     }
   }
 
@@ -65,10 +68,7 @@ class _StaffInvitationsScreenState extends State<StaffInvitationsScreen> {
     if (!mounted) return;
 
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        behavior: SnackBarBehavior.floating,
-      ),
+      SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),
     );
   }
 
@@ -101,9 +101,7 @@ class _StaffInvitationsScreenState extends State<StaffInvitationsScreen> {
     } catch (e) {
       if (!mounted) return;
 
-      _showMessage(
-        e.toString().replaceFirst('Exception: ', ''),
-      );
+      _showMessage(e.toString().replaceFirst('Exception: ', ''));
     } finally {
       if (mounted) {
         setState(() {
@@ -142,10 +140,7 @@ class _StaffInvitationsScreenState extends State<StaffInvitationsScreen> {
     }
 
     return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: 10,
-        vertical: 7,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(30),
@@ -171,9 +166,7 @@ class _StaffInvitationsScreenState extends State<StaffInvitationsScreen> {
 
   Widget _invitationCard(StaffInvitation invitation) {
     final isPending = invitation.status == InvitationStatus.pending;
-
     final isAccepted = invitation.status == InvitationStatus.accepted;
-
     final isResponding = _respondingInvitationId == invitation.invitationId;
 
     return Card(
@@ -222,10 +215,7 @@ class _StaffInvitationsScreenState extends State<StaffInvitationsScreen> {
               ],
             ),
             const SizedBox(height: 18),
-            Divider(
-              color: Theme.of(context).dividerColor,
-              height: 1,
-            ),
+            Divider(color: Theme.of(context).dividerColor, height: 1),
             const SizedBox(height: 16),
             _detailRow(
               Icons.confirmation_number_outlined,
@@ -254,10 +244,7 @@ class _StaffInvitationsScreenState extends State<StaffInvitationsScreen> {
                     child: OutlinedButton.icon(
                       onPressed: isResponding || _respondingInvitationId != null
                           ? null
-                          : () => _respondToInvitation(
-                                invitation,
-                                false,
-                              ),
+                          : () => _respondToInvitation(invitation, false),
                       icon: const Icon(Icons.close, size: 17),
                       label: const Text('Reject'),
                     ),
@@ -267,25 +254,15 @@ class _StaffInvitationsScreenState extends State<StaffInvitationsScreen> {
                     child: ElevatedButton.icon(
                       onPressed: isResponding || _respondingInvitationId != null
                           ? null
-                          : () => _respondToInvitation(
-                                invitation,
-                                true,
-                              ),
+                          : () => _respondToInvitation(invitation, true),
                       icon: isResponding
                           ? const SizedBox(
                               height: 16,
                               width: 16,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                              ),
+                              child: CircularProgressIndicator(strokeWidth: 2),
                             )
-                          : const Icon(
-                              Icons.check_rounded,
-                              size: 17,
-                            ),
-                      label: Text(
-                        isResponding ? 'Please wait...' : 'Accept',
-                      ),
+                          : const Icon(Icons.check_rounded, size: 17),
+                      label: Text(isResponding ? 'Please wait...' : 'Accept'),
                     ),
                   ),
                 ],
@@ -296,12 +273,13 @@ class _StaffInvitationsScreenState extends State<StaffInvitationsScreen> {
                 width: double.infinity,
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: (isAccepted
-                          ? AppColors.success
-                          : invitation.status == InvitationStatus.cancelled
+                  color:
+                      (isAccepted
+                              ? AppColors.success
+                              : invitation.status == InvitationStatus.cancelled
                               ? Colors.grey
                               : AppColors.error)
-                      .withValues(alpha: 0.09),
+                          .withValues(alpha: 0.09),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Row(
@@ -310,13 +288,13 @@ class _StaffInvitationsScreenState extends State<StaffInvitationsScreen> {
                       isAccepted
                           ? Icons.verified_rounded
                           : invitation.status == InvitationStatus.cancelled
-                              ? Icons.block_outlined
-                              : Icons.info_outline_rounded,
+                          ? Icons.block_outlined
+                          : Icons.info_outline_rounded,
                       color: isAccepted
                           ? AppColors.success
                           : invitation.status == InvitationStatus.cancelled
-                              ? Colors.grey
-                              : AppColors.error,
+                          ? Colors.grey
+                          : AppColors.error,
                       size: 19,
                     ),
                     const SizedBox(width: 9),
@@ -325,14 +303,14 @@ class _StaffInvitationsScreenState extends State<StaffInvitationsScreen> {
                         isAccepted
                             ? 'You are a staff member for this event.'
                             : invitation.status == InvitationStatus.cancelled
-                                ? 'This invitation has been cancelled.'
-                                : 'You declined this invitation.',
+                            ? 'This invitation has been cancelled.'
+                            : 'You declined this invitation.',
                         style: TextStyle(
                           color: isAccepted
                               ? AppColors.success
                               : invitation.status == InvitationStatus.cancelled
-                                  ? Colors.grey
-                                  : AppColors.error,
+                              ? Colors.grey
+                              : AppColors.error,
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
                         ),
@@ -348,11 +326,7 @@ class _StaffInvitationsScreenState extends State<StaffInvitationsScreen> {
     );
   }
 
-  Widget _detailRow(
-    IconData icon,
-    String label,
-    String value,
-  ) {
+  Widget _detailRow(IconData icon, String label, String value) {
     return Row(
       children: [
         Icon(
@@ -375,10 +349,7 @@ class _StaffInvitationsScreenState extends State<StaffInvitationsScreen> {
           child: Text(
             value,
             textAlign: TextAlign.end,
-            style: const TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-            ),
+            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
           ),
         ),
       ],
@@ -388,10 +359,7 @@ class _StaffInvitationsScreenState extends State<StaffInvitationsScreen> {
   Widget _emptyState() {
     return Center(
       child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: 30,
-          vertical: 55,
-        ),
+        padding: const EdgeInsets.symmetric(horizontal: 30, vertical: 55),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
@@ -411,10 +379,7 @@ class _StaffInvitationsScreenState extends State<StaffInvitationsScreen> {
             const SizedBox(height: 22),
             const Text(
               'All caught up!',
-              style: TextStyle(
-                fontSize: 21,
-                fontWeight: FontWeight.w800,
-              ),
+              style: TextStyle(fontSize: 21, fontWeight: FontWeight.w800),
             ),
             const SizedBox(height: 9),
             Text(
@@ -440,17 +405,11 @@ class _StaffInvitationsScreenState extends State<StaffInvitationsScreen> {
         children: [
           Text(
             title,
-            style: const TextStyle(
-              fontSize: 17,
-              fontWeight: FontWeight.w800,
-            ),
+            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
           ),
           const SizedBox(width: 9),
           Container(
-            padding: const EdgeInsets.symmetric(
-              horizontal: 9,
-              vertical: 4,
-            ),
+            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
             decoration: BoxDecoration(
               color: AppColors.primary.withValues(alpha: 0.11),
               borderRadius: BorderRadius.circular(20),
@@ -498,13 +457,9 @@ class _StaffInvitationsScreenState extends State<StaffInvitationsScreen> {
     final history = _otherInvitations;
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Staff Invitations'),
-      ),
+      appBar: AppBar(title: const Text('Staff Invitations')),
       body: _isLoading
-          ? const Center(
-              child: CircularProgressIndicator(),
-            )
+          ? const Center(child: CircularProgressIndicator())
           : RefreshIndicator(
               onRefresh: _loadInvitations,
               child: _invitations.isEmpty
@@ -516,15 +471,11 @@ class _StaffInvitationsScreenState extends State<StaffInvitationsScreen> {
                       physics: const AlwaysScrollableScrollPhysics(),
                       padding: const EdgeInsets.all(20),
                       children: [
-                        // HEADER
                         Container(
                           padding: const EdgeInsets.all(21),
                           decoration: BoxDecoration(
                             gradient: const LinearGradient(
-                              colors: [
-                                Color(0xFF4F46E5),
-                                Color(0xFF7C3AED),
-                              ],
+                              colors: [Color(0xFF4F46E5), Color(0xFF7C3AED)],
                               begin: Alignment.topLeft,
                               end: Alignment.bottomRight,
                             ),
@@ -558,10 +509,7 @@ class _StaffInvitationsScreenState extends State<StaffInvitationsScreen> {
                               const SizedBox(height: 18),
                               Row(
                                 children: [
-                                  _headerStat(
-                                    'Pending',
-                                    '${pending.length}',
-                                  ),
+                                  _headerStat('Pending', '${pending.length}'),
                                   const SizedBox(width: 28),
                                   _headerStat(
                                     'Total',
@@ -572,17 +520,10 @@ class _StaffInvitationsScreenState extends State<StaffInvitationsScreen> {
                             ],
                           ),
                         ),
-
-                        // PENDING
-                        _sectionHeader(
-                          'Pending Invitations',
-                          pending.length,
-                        ),
+                        _sectionHeader('Pending Invitations', pending.length),
                         if (pending.isEmpty)
                           const Padding(
-                            padding: EdgeInsets.symmetric(
-                              vertical: 15,
-                            ),
+                            padding: EdgeInsets.symmetric(vertical: 15),
                             child: Text(
                               'No pending invitations.',
                               style: TextStyle(fontSize: 13),
@@ -590,13 +531,8 @@ class _StaffInvitationsScreenState extends State<StaffInvitationsScreen> {
                           )
                         else
                           ...pending.map(_invitationCard),
-
-                        // HISTORY
                         if (history.isNotEmpty) ...[
-                          _sectionHeader(
-                            'Invitation History',
-                            history.length,
-                          ),
+                          _sectionHeader('Invitation History', history.length),
                           ...history.map(_invitationCard),
                         ],
                         const SizedBox(height: 25),

@@ -1,20 +1,24 @@
-import '../../../core/services/local_storage_service.dart';
-import '../../notifications/models/notification_model.dart';
-import '../../notifications/services/notification_service.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../../../core/services/row_mapper.dart';
+import '../../../core/services/supabase_service.dart';
 import '../models/event_role.dart';
-import '../models/event_user_role.dart';
 import '../models/staff_invitation.dart';
 import '../models/staff_permissions.dart';
 
+/// Staff invitations, roles and permissions.
+///
+/// All writes are database functions that check the caller is allowed to do
+/// them (only the event host can invite, remove or set permissions; only the
+/// invited user can answer an invitation). Errors surface as an [Exception]
+/// whose message is readable, e.g. "You cannot invite yourself.".
 class RoleManagementService {
   RoleManagementService._internal();
   static final instance = RoleManagementService._internal();
-  final _storage = LocalStorageService.instance;
-  static const _invitations = 'staff_invitations',
-      _roles = 'event_user_roles',
-      _permissions = 'staff_permissions';
-  List<Map<String, dynamic>> _read(String key) => _storage.getData(key);
 
+  SupabaseClient get _db => SupabaseService.client;
+
+  /// The host is the signed-in user; [hostUserId] is kept for compatibility.
   Future<void> sendInvitation(
       {required String invitationId,
       required String eventId,
@@ -23,161 +27,88 @@ class RoleManagementService {
     if (hostUserId == invitedUserId) {
       throw Exception('You cannot invite yourself.');
     }
-    await _storage.updateData(_invitations, (items) {
-      if (items.any((m) =>
-          m['eventId'] == eventId &&
-          m['invitedUserId'] == invitedUserId &&
-          m['status'] == InvitationStatus.pending.name)) {
-        throw Exception('Invitation already exists.');
-      }
-      if (items.any((m) => m['invitationId'] == invitationId)) {
-        throw Exception('Invitation ID already exists.');
-      }
-      items.add(StaffInvitation(
-              invitationId: invitationId,
-              eventId: eventId,
-              hostUserId: hostUserId,
-              invitedUserId: invitedUserId,
-              status: InvitationStatus.pending,
-              createdAt: DateTime.now())
-          .toMap());
-    });
-    await NotificationService.instance.addNotification(
-        userId: invitedUserId,
-        actorUserId: hostUserId,
-        eventId: eventId,
-        title: 'New Staff Invitation',
-        message: 'You have received a staff invitation for event $eventId.',
-        type: AppNotificationType.staffInvitation);
+    await SupabaseService.guard<dynamic>(
+        () => _db.rpc('send_staff_invitation', params: {
+              'p_invitation_id': invitationId,
+              'p_event_id': eventId,
+              'p_invited_user_id': invitedUserId,
+            }));
   }
 
-  Future<List<StaffInvitation>> getInvitationsByEvent(String eventId) async =>
-      _sorted(_read(_invitations)
-          .map(StaffInvitation.fromMap)
-          .where((i) => i.eventId == eventId)
-          .toList());
-  Future<List<StaffInvitation>> getUserInvitations(String userId) async =>
-      _sorted(_read(_invitations)
-          .map(StaffInvitation.fromMap)
-          .where((i) => i.invitedUserId == userId)
-          .toList());
+  Future<List<StaffInvitation>> getInvitationsByEvent(String eventId) =>
+      _invitations(
+          _db.from('staff_invitations').select().eq('event_id', eventId));
+
+  Future<List<StaffInvitation>> getUserInvitations(String userId) =>
+      _invitations(
+          _db.from('staff_invitations').select().eq('invited_user_id', userId));
+
   Future<List<StaffInvitation>> getPendingInvitations(String userId) async =>
       (await getUserInvitations(userId))
           .where((i) => i.status == InvitationStatus.pending)
           .toList();
+
+  /// Accepting also makes the user staff for the event.
   Future<void> respondToInvitation(
       {required String invitationId,
       required String respondingUserId,
       required bool accepted}) async {
-    StaffInvitation? response;
-    await _storage.updateData(_invitations, (items) {
-      final i = items.indexWhere((m) => m['invitationId'] == invitationId);
-      if (i < 0) throw Exception('Invitation not found.');
-      final invitation = StaffInvitation.fromMap(items[i]);
-      if (invitation.invitedUserId != respondingUserId) {
-        throw Exception('You cannot respond to this invitation.');
-      }
-      if (invitation.status != InvitationStatus.pending) {
-        throw Exception('Invitation is no longer pending.');
-      }
-      response = invitation;
-      items[i] = StaffInvitation(
-              invitationId: invitation.invitationId,
-              eventId: invitation.eventId,
-              hostUserId: invitation.hostUserId,
-              invitedUserId: invitation.invitedUserId,
-              status: accepted
-                  ? InvitationStatus.accepted
-                  : InvitationStatus.rejected,
-              createdAt: invitation.createdAt)
-          .toMap();
-    });
-    if (accepted &&
-        !await hasRole(
-            eventId: response!.eventId,
-            userId: respondingUserId,
-            role: EventRole.staff)) {
-      await _storage.updateData(
-          _roles,
-          (items) => items.add(EventUserRole(
-                  userId: respondingUserId,
-                  eventId: response!.eventId,
-                  role: EventRole.staff)
-              .toMap()));
-    }
+    await SupabaseService.guard<dynamic>(
+        () => _db.rpc('respond_to_invitation', params: {
+              'p_invitation_id': invitationId,
+              'p_accepted': accepted,
+            }));
   }
 
   Future<void> assignPermissions(
       {required String eventId,
       required String userId,
       required StaffPermissions permissions}) async {
-    if (!await hasRole(eventId: eventId, userId: userId, role: EventRole.staff)) {
-      throw Exception('User is not staff for this event.');
-    }
-    await _storage.updateData(_permissions, (items) {
-      final i = items
-          .indexWhere((m) => m['eventId'] == eventId && m['userId'] == userId);
-      final row = {
-        'eventId': eventId,
-        'userId': userId,
-        ...permissions.toMap()
-      };
-      if (i < 0) {
-        items.add(row);
-      } else {
-        items[i] = row;
-      }
-    });
+    await SupabaseService.guard<dynamic>(
+        () => _db.rpc('assign_staff_permissions', params: {
+              'p_event_id': eventId,
+              'p_user_id': userId,
+              'p_permissions': permissions.toMap(),
+            }));
   }
 
   Future<StaffPermissions?> getPermissions(
       {required String eventId, required String userId}) async {
-    final rows = _read(_permissions)
-        .where((m) => m['eventId'] == eventId && m['userId'] == userId);
-    return rows.isEmpty ? null : StaffPermissions.fromMap(rows.first);
+    final row = await SupabaseService.guard(() => _db
+        .from('staff_permissions')
+        .select()
+        .eq('event_id', eventId)
+        .eq('user_id', userId)
+        .maybeSingle());
+    return row == null ? null : StaffPermissions.fromMap(RowMapper.fromRow(row));
   }
 
   Future<void> removeStaff(
       {required String eventId, required String userId}) async {
-    if (!await hasRole(eventId: eventId, userId: userId, role: EventRole.staff)) {
-      throw Exception('This user is not staff for this event.');
-    }
-    await _storage.updateData(
-        _roles,
-        (items) => items.removeWhere(
-            (m) => m['eventId'] == eventId && m['userId'] == userId));
-    await _storage.updateData(
-        _permissions,
-        (items) => items.removeWhere(
-            (m) => m['eventId'] == eventId && m['userId'] == userId));
-    await _storage.updateData(_invitations, (items) {
-      for (var i = 0; i < items.length; i++) {
-        if (items[i]['eventId'] == eventId &&
-            items[i]['invitedUserId'] == userId &&
-            items[i]['status'] == InvitationStatus.accepted.name) {
-          final old = StaffInvitation.fromMap(items[i]);
-          items[i] = StaffInvitation(
-                  invitationId: old.invitationId,
-                  eventId: eventId,
-                  hostUserId: old.hostUserId,
-                  invitedUserId: userId,
-                  status: InvitationStatus.cancelled,
-                  createdAt: old.createdAt)
-              .toMap();
-        }
-      }
-    });
+    await SupabaseService.guard<dynamic>(() => _db.rpc('remove_staff',
+        params: {'p_event_id': eventId, 'p_user_id': userId}));
   }
 
   Future<bool> hasRole(
       {required String eventId,
       required String userId,
       required EventRole role}) async {
-    final rows = _read(_roles)
-        .where((m) => m['eventId'] == eventId && m['userId'] == userId);
-    return rows.isNotEmpty && EventUserRole.fromMap(rows.first).role == role;
+    final row = await SupabaseService.guard(() => _db
+        .from('event_user_roles')
+        .select('role')
+        .eq('event_id', eventId)
+        .eq('user_id', userId)
+        .maybeSingle());
+    return row != null && row['role'] == role.name;
   }
 
-  List<StaffInvitation> _sorted(List<StaffInvitation> rows) =>
-      rows..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+  Future<List<StaffInvitation>> _invitations(
+      Future<List<Map<String, dynamic>>> query) async {
+    final rows = await SupabaseService.guard(() => query);
+    final invitations = rows
+        .map((row) => StaffInvitation.fromMap(RowMapper.fromRow(row)))
+        .toList();
+    invitations.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    return invitations;
+  }
 }

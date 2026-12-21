@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../models/staff_permissions.dart';
@@ -64,9 +64,7 @@ class _StaffPermissionsScreenState extends State<StaffPermissionsScreen> {
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(
-            e.toString().replaceFirst('Exception: ', ''),
-          ),
+          content: Text(e.toString().replaceFirst('Exception: ', '')),
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -118,9 +116,7 @@ class _StaffPermissionsScreenState extends State<StaffPermissionsScreen> {
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(
-            e.toString().replaceFirst('Exception: ', ''),
-          ),
+          content: Text(e.toString().replaceFirst('Exception: ', '')),
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -139,10 +135,7 @@ class _StaffPermissionsScreenState extends State<StaffPermissionsScreen> {
         children: [
           Text(
             title,
-            style: const TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.w800,
-            ),
+            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
           ),
           const SizedBox(height: 4),
           Text(
@@ -171,10 +164,7 @@ class _StaffPermissionsScreenState extends State<StaffPermissionsScreen> {
     return Card(
       margin: const EdgeInsets.only(bottom: 10),
       child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: 13,
-          vertical: 8,
-        ),
+        padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
         child: Row(
           children: [
             Container(
@@ -184,11 +174,7 @@ class _StaffPermissionsScreenState extends State<StaffPermissionsScreen> {
                 color: color.withValues(alpha: 0.11),
                 borderRadius: BorderRadius.circular(13),
               ),
-              child: Icon(
-                icon,
-                color: color,
-                size: 21,
-              ),
+              child: Icon(icon, color: color, size: 21),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -229,10 +215,7 @@ class _StaffPermissionsScreenState extends State<StaffPermissionsScreen> {
       padding: const EdgeInsets.all(21),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
-          colors: [
-            Color(0xFF4F46E5),
-            Color(0xFF7C3AED),
-          ],
+          colors: [Color(0xFF4F46E5), Color(0xFF7C3AED)],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
@@ -272,10 +255,7 @@ class _StaffPermissionsScreenState extends State<StaffPermissionsScreen> {
                     SizedBox(height: 4),
                     Text(
                       'Customize staff permissions',
-                      style: TextStyle(
-                        color: Colors.white70,
-                        fontSize: 12,
-                      ),
+                      style: TextStyle(color: Colors.white70, fontSize: 12),
                     ),
                   ],
                 ),
@@ -294,10 +274,7 @@ class _StaffPermissionsScreenState extends State<StaffPermissionsScreen> {
           const SizedBox(height: 5),
           Text(
             'Event ID: ${widget.eventId}',
-            style: const TextStyle(
-              color: Colors.white70,
-              fontSize: 11,
-            ),
+            style: const TextStyle(color: Colors.white70, fontSize: 11),
           ),
           const SizedBox(height: 19),
           Row(
@@ -305,10 +282,7 @@ class _StaffPermissionsScreenState extends State<StaffPermissionsScreen> {
             children: [
               const Text(
                 'Enabled permissions',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 12,
-                ),
+                style: TextStyle(color: Colors.white, fontSize: 12),
               ),
               Text(
                 '$_enabledCount / 6',
@@ -327,9 +301,7 @@ class _StaffPermissionsScreenState extends State<StaffPermissionsScreen> {
               value: _enabledCount / 6,
               minHeight: 7,
               backgroundColor: Colors.white.withValues(alpha: 0.25),
-              valueColor: const AlwaysStoppedAnimation<Color>(
-                Colors.white,
-              ),
+              valueColor: const AlwaysStoppedAnimation<Color>(Colors.white),
             ),
           ),
         ],
@@ -358,10 +330,7 @@ class _StaffPermissionsScreenState extends State<StaffPermissionsScreen> {
               : const Icon(Icons.save_rounded),
           label: Text(
             _isSaving ? 'Saving...' : 'Save Permissions',
-            style: const TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.w700,
-            ),
+            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
           ),
         ),
       ),
@@ -371,23 +340,14 @@ class _StaffPermissionsScreenState extends State<StaffPermissionsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Staff Permissions'),
-      ),
+      appBar: AppBar(title: const Text('Staff Permissions')),
       body: _isLoading
-          ? const Center(
-              child: CircularProgressIndicator(),
-            )
+          ? const Center(child: CircularProgressIndicator())
           : Column(
               children: [
                 Expanded(
                   child: ListView(
-                    padding: const EdgeInsets.fromLTRB(
-                      20,
-                      12,
-                      20,
-                      10,
-                    ),
+                    padding: const EdgeInsets.fromLTRB(20, 12, 20, 10),
                     children: [
                       _header(),
                       _sectionTitle(
@@ -399,18 +359,15 @@ class _StaffPermissionsScreenState extends State<StaffPermissionsScreen> {
                         description: 'View and manage event registrations.',
                         icon: Icons.people_alt_outlined,
                         value: manageRegistrations,
-                        onChanged: (v) => setState(
-                          () => manageRegistrations = v,
-                        ),
+                        onChanged: (v) =>
+                            setState(() => manageRegistrations = v),
                       ),
                       _permissionTile(
                         title: 'Scan Tickets',
                         description: 'Scan attendee QR tickets.',
                         icon: Icons.qr_code_scanner_rounded,
                         value: scanTickets,
-                        onChanged: (v) => setState(
-                          () => scanTickets = v,
-                        ),
+                        onChanged: (v) => setState(() => scanTickets = v),
                       ),
                       _sectionTitle(
                         'Communication',
@@ -421,18 +378,14 @@ class _StaffPermissionsScreenState extends State<StaffPermissionsScreen> {
                         description: 'Send updates to event attendees.',
                         icon: Icons.notifications_active_outlined,
                         value: sendNotifications,
-                        onChanged: (v) => setState(
-                          () => sendNotifications = v,
-                        ),
+                        onChanged: (v) => setState(() => sendNotifications = v),
                       ),
                       _permissionTile(
                         title: 'Edit Event Details',
                         description: 'Change event information.',
                         icon: Icons.edit_calendar_outlined,
                         value: editEventDetails,
-                        onChanged: (v) => setState(
-                          () => editEventDetails = v,
-                        ),
+                        onChanged: (v) => setState(() => editEventDetails = v),
                       ),
                       _sectionTitle(
                         'Management & Reports',
@@ -443,26 +396,20 @@ class _StaffPermissionsScreenState extends State<StaffPermissionsScreen> {
                         description: 'Access event reports and statistics.',
                         icon: Icons.analytics_outlined,
                         value: viewAnalytics,
-                        onChanged: (v) => setState(
-                          () => viewAnalytics = v,
-                        ),
+                        onChanged: (v) => setState(() => viewAnalytics = v),
                       ),
                       _permissionTile(
                         title: 'Manage Other Staff',
                         description: 'Manage staff members and their access.',
                         icon: Icons.manage_accounts_outlined,
                         value: manageOtherStaff,
-                        onChanged: (v) => setState(
-                          () => manageOtherStaff = v,
-                        ),
+                        onChanged: (v) => setState(() => manageOtherStaff = v),
                       ),
                     ],
                   ),
                 ),
                 Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 20,
-                  ),
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
                   child: _saveSection(),
                 ),
               ],

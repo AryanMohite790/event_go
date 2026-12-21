@@ -1,0 +1,16 @@
+# Merge these into your pubspec.yaml (your original pubspec was not in the zip,
+# so keep your existing versions for everything not listed here).
+#
+# Set `name: event_go` in pubspec.yaml (or change the package imports in
+# test/row_mapper_test.dart to match your package name).
+
+dependencies:
+  firebase_core: any        # already in use
+  firebase_auth: any        # already in use
+  supabase_flutter: ^2.8.0  # NEW: database (accessToken: needs >= 2.8)
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+# REMOVED: shared_preferences (only the old local storage used it).

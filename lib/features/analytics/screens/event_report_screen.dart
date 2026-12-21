@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../services/report_service.dart';
@@ -7,10 +7,7 @@ import 'share_report_screen.dart';
 class EventReportScreen extends StatefulWidget {
   final String eventId;
 
-  const EventReportScreen({
-    super.key,
-    required this.eventId,
-  });
+  const EventReportScreen({super.key, required this.eventId});
 
   @override
   State<EventReportScreen> createState() => _EventReportScreenState();
@@ -64,17 +61,12 @@ class _EventReportScreenState extends State<EventReportScreen> {
   Future<void> _copyPath() async {
     if (_reportPath == null) return;
 
-    await Clipboard.setData(
-      ClipboardData(text: _reportPath!),
-    );
+    await Clipboard.setData(ClipboardData(text: _reportPath!));
 
     if (!mounted) return;
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('File location copied!'),
-      ),
-    );
+    ScaffoldMessenger.of(context)
+        .showSnackBar(const SnackBar(content: Text('File location copied!')));
   }
 
   Future<void> _shareReport() async {
@@ -83,9 +75,7 @@ class _EventReportScreenState extends State<EventReportScreen> {
     await Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => ShareReportScreen(
-          filePath: _reportPath!,
-        ),
+        builder: (_) => ShareReportScreen(filePath: _reportPath!),
       ),
     );
   }
@@ -93,9 +83,7 @@ class _EventReportScreenState extends State<EventReportScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Event Reports'),
-      ),
+      appBar: AppBar(title: const Text('Event Reports')),
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
@@ -117,10 +105,7 @@ class _EventReportScreenState extends State<EventReportScreen> {
                 Text(
                   'Event Attendance Report',
                   textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.bold,
-                  ),
+                  style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
                 ),
                 SizedBox(height: 10),
                 Text(
@@ -161,17 +146,12 @@ class _EventReportScreenState extends State<EventReportScreen> {
                   children: [
                     const Row(
                       children: [
-                        Icon(
-                          Icons.check_circle,
-                          color: Colors.green,
-                        ),
+                        Icon(Icons.check_circle, color: Colors.green),
                         SizedBox(width: 10),
                         Expanded(
                           child: Text(
                             'Report Generated Successfully',
-                            style: TextStyle(
-                              fontWeight: FontWeight.bold,
-                            ),
+                            style: TextStyle(fontWeight: FontWeight.bold),
                           ),
                         ),
                       ],
@@ -179,9 +159,7 @@ class _EventReportScreenState extends State<EventReportScreen> {
                     const SizedBox(height: 15),
                     const Text(
                       'Saved file location:',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w600,
-                      ),
+                      style: TextStyle(fontWeight: FontWeight.w600),
                     ),
                     const SizedBox(height: 8),
                     SelectableText(_reportPath!),

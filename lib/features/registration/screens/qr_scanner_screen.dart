@@ -1,19 +1,14 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
-import 'package:firebase_auth/firebase_auth.dart';
-import '../../profile/services/user_profile_service.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../profile/services/user_profile_service.dart';
 import '../services/ticket_service.dart';
-import '../services/registration_service.dart';
-import '../models/registration_model.dart';
 
 class QrScannerScreen extends StatefulWidget {
   final String eventId;
 
-  const QrScannerScreen({
-    super.key,
-    required this.eventId,
-  });
+  const QrScannerScreen({super.key, required this.eventId});
 
   @override
   State<QrScannerScreen> createState() => _QrScannerScreenState();
@@ -25,13 +20,13 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
   bool _isProcessing = false;
 
   Future<String> _getCurrentEvgId() async {
-    final user = FirebaseAuth.instance.currentUser;
+    final user = Supabase.instance.client.auth.currentUser;
 
     if (user == null) {
       throw Exception('Please log in first.');
     }
 
-    return UserProfileService.instance.getEvgId(user.uid);
+    return UserProfileService.instance.getEvgId(user.id);
   }
 
   Future<void> _processCode(String code) async {
@@ -48,6 +43,7 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
 
       String ticketId = code.trim();
 
+      // Support EVENTGO|TKT-... QR format.
       if (ticketId.startsWith('EVENTGO|')) {
         final parts = ticketId.split('|');
 
@@ -58,48 +54,31 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
         }
       }
 
-      if (ticketId.startsWith('TKT-')) {
-        final ticket = await TicketService.instance.getTicketById(ticketId);
+      if (!ticketId.startsWith('TKT-')) {
+        title = 'Invalid QR Code';
+        message = 'Please scan a valid Event.Go ticket.';
+      } else {
+        // The secure database RPC performs all ticket,
+        // registration, event and staff-permission checks.
+        // Do not fetch ticket or registration directly here:
+        // staff may not have SELECT access under RLS.
+        final scannerEvgId = await _getCurrentEvgId();
 
-        if (ticket == null) {
-          title = 'Ticket Not Found';
-          message = 'This ticket does not exist.';
-        } else if (ticket.eventId != widget.eventId) {
-          title = 'Wrong Event';
-          message = 'This ticket belongs to another event.';
-        } else if (ticket.isUsed) {
-          title = 'Already Checked In';
-          message = 'This ticket has already been used.';
+        final checkedIn = await TicketService.instance.checkInTicket(
+          ticketId,
+          widget.eventId,
+          scannedByUserId: scannerEvgId,
+        );
+
+        if (checkedIn) {
+          success = true;
+          title = 'Check-In Successful!';
+          message = 'The attendee has been checked in successfully.';
         } else {
-          final registration = await RegistrationService.instance
-              .getRegistrationById(ticket.registrationId);
-
-          if (registration == null || registration.eventId != widget.eventId) {
-            title = 'Invalid Registration';
-            message = 'Registration details could not be verified.';
-          } else if (registration.status != RegistrationStatus.registered) {
-            title = 'Registration Not Active';
-            message = 'This registration is cancelled or already checked in.';
-          } else {
-            final scannerEvgId = await _getCurrentEvgId();
-
-            final checkedIn = await TicketService.instance.checkInTicket(
-              ticket.ticketId,
-              widget.eventId,
-              scannedByUserId: scannerEvgId,
-            );
-
-            if (checkedIn) {
-              success = true;
-              title = 'Check-In Successful!';
-              message =
-                  '${ticket.attendeeName} has been checked in successfully.';
-            } else {
-              title = 'Check-In Failed';
-              message =
-                  'The ticket may already have been used. Please verify its status.';
-            }
-          }
+          title = 'Check-In Failed';
+          message =
+              'This ticket could not be checked in. It may already be used, '
+              'cancelled, or belong to another event.';
         }
       }
 
@@ -115,10 +94,7 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
             color: success ? Colors.green : Colors.red,
           ),
           title: Text(title),
-          content: Text(
-            message,
-            textAlign: TextAlign.center,
-          ),
+          content: Text(message, textAlign: TextAlign.center),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialogContext),
@@ -133,16 +109,9 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
       await showDialog<void>(
         context: context,
         builder: (dialogContext) => AlertDialog(
-          icon: const Icon(
-            Icons.error,
-            size: 48,
-            color: Colors.red,
-          ),
+          icon: const Icon(Icons.error, size: 48, color: Colors.red),
           title: const Text('Check-In Error'),
-          content: Text(
-            e.toString(),
-            textAlign: TextAlign.center,
-          ),
+          content: Text(e.toString(), textAlign: TextAlign.center),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialogContext),
@@ -199,10 +168,7 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
           const SizedBox(height: 20),
           const Text(
             'Scan Attendee Ticket',
-            style: TextStyle(
-              fontSize: 21,
-              fontWeight: FontWeight.bold,
-            ),
+            style: TextStyle(fontSize: 21, fontWeight: FontWeight.bold),
           ),
           const Padding(
             padding: EdgeInsets.all(12),
@@ -229,10 +195,7 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(
-                  Icons.qr_code_scanner,
-                  color: Color(0xFF4F46E5),
-                ),
+                Icon(Icons.qr_code_scanner, color: Color(0xFF4F46E5)),
                 SizedBox(width: 10),
                 Text(
                   'Event.Go Secure Check-In',
