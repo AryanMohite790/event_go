@@ -267,6 +267,16 @@ class _EditEventScreenState extends State<EditEventScreen> {
       return;
     }
 
+    if (_visibility == EventVisibility.community &&
+        widget.event.communityId == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('A community-only event must belong to a community.'),
+        ),
+      );
+      return;
+    }
+
     final capacity = int.tryParse(_capacityController.text.trim());
 
     if (capacity == null || capacity <= 0) return;
