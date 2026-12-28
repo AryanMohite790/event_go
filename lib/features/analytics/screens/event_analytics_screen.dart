@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../features/events/models/event_model.dart';
 import '../../../features/registration/models/registration_model.dart';
@@ -19,14 +22,53 @@ class _EventAnalyticsScreenState extends State<EventAnalyticsScreen> {
 
   bool _isLoading = true;
   String? _errorMessage;
+  RealtimeChannel? _channel;
+  Timer? _refreshDebounce;
+  int _loadGeneration = 0;
 
   @override
   void initState() {
     super.initState();
     _loadRegistrations();
+    _subscribeToRegistrationChanges();
+  }
+
+  @override
+  void dispose() {
+    _refreshDebounce?.cancel();
+    final channel = _channel;
+    if (channel != null) {
+      unawaited(
+        Supabase.instance.client.removeChannel(channel).then<void>((_) {}),
+      );
+    }
+    super.dispose();
+  }
+
+  void _subscribeToRegistrationChanges() {
+    _channel = Supabase.instance.client
+        .channel('event-analytics-${widget.event.eventId}')
+        .onPostgresChanges(
+          event: PostgresChangeEvent.all,
+          schema: 'public',
+          table: 'registrations',
+          filter: PostgresChangeFilter(
+            type: PostgresChangeFilterType.eq,
+            column: 'event_id',
+            value: widget.event.eventId,
+          ),
+          callback: (_) {
+            _refreshDebounce?.cancel();
+            _refreshDebounce = Timer(const Duration(milliseconds: 350), () {
+              if (mounted) _loadRegistrations();
+            });
+          },
+        )
+        .subscribe();
   }
 
   Future<void> _loadRegistrations() async {
+    final generation = ++_loadGeneration;
     if (!mounted) return;
 
     setState(() {
@@ -38,14 +80,14 @@ class _EventAnalyticsScreenState extends State<EventAnalyticsScreen> {
       final registrations = await RegistrationService.instance
           .getRegistrationsByEvent(widget.event.eventId);
 
-      if (!mounted) return;
+      if (!mounted || generation != _loadGeneration) return;
 
       setState(() {
         _registrations = registrations;
         _isLoading = false;
       });
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || generation != _loadGeneration) return;
 
       setState(() {
         _isLoading = false;
