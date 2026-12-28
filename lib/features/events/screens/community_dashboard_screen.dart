@@ -7,7 +7,6 @@ import '../models/community_model.dart';
 import '../services/community_service.dart';
 import 'create_community_screen.dart';
 import 'community_join_requests_screen.dart';
-import 'community_members_screen.dart';
 import 'edit_community_screen.dart';
 import 'community_home_screen.dart';
 
@@ -325,22 +324,6 @@ class _CommunityDashboardScreenState extends State<CommunityDashboardScreen> {
   }
 
   // OPEN COMMUNITY MEMBERS AND ROLE MANAGEMENT
-  Future<void> _openCommunityMembers(CommunityModel community) async {
-    await Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => CommunityMembersScreen(
-          communityId: community.communityId,
-          communityName: community.name,
-        ),
-      ),
-    );
-
-    if (mounted) {
-      await _loadCommunities();
-    }
-  }
-
   // JOIN OR REQUEST TO JOIN
   Future<void> _handleCommunityAction(CommunityModel community) async {
     if (_isJoining || _isMember(community)) return;
