@@ -135,6 +135,7 @@ class EventService {
           .from(_table)
           .select()
           .eq('status', EventStatus.published.name)
+          .eq('visibility', EventVisibility.public.name)
           .order('start_date', ascending: true),
     );
   }
