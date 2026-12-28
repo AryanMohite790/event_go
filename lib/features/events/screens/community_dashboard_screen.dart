@@ -49,7 +49,9 @@ class _CommunityDashboardScreenState extends State<CommunityDashboardScreen> {
     _searchController.dispose();
     final channel = _communityChannel;
     if (channel != null) {
-      unawaited(Supabase.instance.client.removeChannel(channel));
+      unawaited(
+        Supabase.instance.client.removeChannel(channel).then<void>((_) {}),
+      );
     }
     super.dispose();
   }
