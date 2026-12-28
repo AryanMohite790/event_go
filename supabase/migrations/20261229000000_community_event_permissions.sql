@@ -240,6 +240,22 @@ as $
   )
 $;
 
+-- Keep public capacity counts available, but hide check-in analytics from
+-- users who do not have analytics/registration permissions.
+create or replace function public.event_attendance_counts(p_event_id text)
+returns table (registered integer, checked_in integer)
+language sql stable security definer set search_path = public
+as $
+  select
+    count(*) filter (where r.status <> 'cancelled')::integer,
+    case when public.can_view_event_analytics(p_event_id)
+      then count(*) filter (where r.status = 'checkedIn')::integer
+      else 0
+    end
+  from public.registrations r
+  where r.event_id = p_event_id
+$;
+
 -- Respect event visibility in the database, not only in discovery UI.
 -- Public events are discoverable by signed-in users; community events are
 -- visible only to members; private events remain host/staff/registered-only.
