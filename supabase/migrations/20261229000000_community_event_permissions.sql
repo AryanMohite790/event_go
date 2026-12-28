@@ -170,6 +170,20 @@ grant execute on function public.can_scan_tickets(text) to authenticated;
 grant execute on function public.can_view_event_analytics(text) to authenticated;
 grant execute on function public.can_manage_event_registrations(text) to authenticated;
 
+-- Community home screens receive event publication and update changes live.
+do $events_realtime$
+begin
+  if exists (select 1 from pg_publication where pubname = 'supabase_realtime')
+     and not exists (
+       select 1 from pg_publication_tables
+       where pubname = 'supabase_realtime' and schemaname = 'public'
+         and tablename = 'events'
+     ) then
+    alter publication supabase_realtime add table public.events;
+  end if;
+end
+$events_realtime$;
+
 -- Registration/check-in changes refresh organizer attendance screens live.
 do $registrations_realtime$
 begin
