@@ -145,6 +145,67 @@ as $$
     )
 $$;
 
+-- Check authorization before looking up the ticket, preventing ticket-ID probing.
+create or replace function public.check_in_ticket(
+  p_ticket_id text,
+  p_event_id text
+)
+returns boolean
+language plpgsql security definer set search_path = public
+as $
+declare
+  me text := public._require_user();
+  tk public.tickets%rowtype;
+  ev public.events%rowtype;
+begin
+  if btrim(coalesce(p_ticket_id, '')) = ''
+     or btrim(coalesce(p_event_id, '')) = '' then
+    return false;
+  end if;
+
+  if not public.can_scan_tickets(p_event_id) then
+    raise exception 'You are not allowed to scan tickets for this event.';
+  end if;
+
+  select * into tk
+  from public.tickets
+  where ticket_id = p_ticket_id and event_id = p_event_id
+  for update;
+
+  if not found or tk.is_used then
+    return false;
+  end if;
+
+  update public.registrations
+     set status = 'checkedIn'
+   where registration_id = tk.registration_id
+     and event_id = p_event_id
+     and user_id = tk.user_id
+     and status = 'registered';
+
+  if not found then
+    return false;
+  end if;
+
+  update public.tickets
+     set is_used = true
+   where ticket_id = p_ticket_id and event_id = p_event_id;
+
+  select * into ev from public.events where event_id = p_event_id;
+  if found then
+    insert into public.notifications
+      (notification_id, user_id, actor_user_id, event_id, title, message, type)
+    values
+      (public._new_id('NOT'), ev.host_user_id, me, p_event_id,
+       'Ticket Checked In',
+       'An attendee has checked in for ' || ev.title || '.',
+       'ticketCheckedIn');
+  end if;
+
+  return true;
+end
+$;
+
 -- Cancelled registrations no longer grant access to private event details.
 create or replace function public.has_registration(p_event_id text)
 returns boolean
