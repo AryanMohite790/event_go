@@ -204,15 +204,7 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
                   // Swipe left = next tab; swipe right = previous tab.
                   changePage(velocity < 0 ? safeIndex + 1 : safeIndex - 1);
                 },
-                child: AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 220),
-                  switchInCurve: Curves.easeOutCubic,
-                  switchOutCurve: Curves.easeInCubic,
-                  child: KeyedSubtree(
-                    key: ValueKey<int>(safeIndex),
-                    child: pages[safeIndex],
-                  ),
-                ),
+                child: IndexedStack(index: safeIndex, children: pages),
               ),
               bottomNavigationBar: NavigationBar(
                 height: 76,
