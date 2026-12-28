@@ -52,7 +52,7 @@ create or replace function public.community_role_for(
 )
 returns text
 language sql stable security definer set search_path = public
-as $$
+as $$$
   select case
     when c.creator_user_id = p_user_id then 'owner'
     else coalesce((
@@ -62,12 +62,12 @@ as $$
   end
   from public.communities c
   where c.community_id = p_community_id
-$$;
+$$$;
 
 create or replace function public.can_scan_tickets(p_event_id text)
 returns boolean
 language sql stable security definer set search_path = public
-as $$
+as $$$
   select public.is_event_host(p_event_id)
     or exists (
       select 1
@@ -89,12 +89,12 @@ as $$
         and r.role = 'staff'
         and p.scan_tickets
     )
-$$;
+$$$;
 
 create or replace function public.can_view_event_analytics(p_event_id text)
 returns boolean
 language sql stable security definer set search_path = public
-as $$
+as $$$
   select public.is_event_host(p_event_id)
     or exists (
       select 1
@@ -116,12 +116,12 @@ as $$
         and r.role = 'staff'
         and (p.view_analytics or p.manage_registrations)
     )
-$$;
+$$$;
 
 create or replace function public.can_manage_event_registrations(p_event_id text)
 returns boolean
 language sql stable security definer set search_path = public
-as $$
+as $$$
   select public.is_event_host(p_event_id)
     or exists (
       select 1
@@ -143,7 +143,7 @@ as $$
         and r.role = 'staff'
         and p.manage_registrations
     )
-$$;
+$$$;
 
 -- Check authorization before looking up the ticket, preventing ticket-ID probing.
 create or replace function public.check_in_ticket(
@@ -152,7 +152,7 @@ create or replace function public.check_in_ticket(
 )
 returns boolean
 language plpgsql security definer set search_path = public
-as $
+as $$
 declare
   me text := public._require_user();
   tk public.tickets%rowtype;
@@ -204,7 +204,7 @@ begin
 
   return true;
 end
-$;
+$$;
 
 -- Independent events are supported by the Flutter event creator.
 alter table public.events alter column community_id drop not null;
@@ -231,21 +231,21 @@ create policy events_update on public.events
 create or replace function public.has_registration(p_event_id text)
 returns boolean
 language sql stable security definer set search_path = public
-as $
+as $$
   select exists (
     select 1 from public.registrations g
     where g.event_id = p_event_id
       and g.user_id = public.app_user_id()
       and g.status <> 'cancelled'
   )
-$;
+$$;
 
 -- Keep public capacity counts available, but hide check-in analytics from
 -- users who do not have analytics/registration permissions.
 create or replace function public.event_attendance_counts(p_event_id text)
 returns table (registered integer, checked_in integer)
 language sql stable security definer set search_path = public
-as $
+as $$
   select
     count(*) filter (where r.status <> 'cancelled')::integer,
     case when public.can_view_event_analytics(p_event_id)
@@ -254,7 +254,7 @@ as $
     end
   from public.registrations r
   where r.event_id = p_event_id
-$;
+$$;
 
 -- Respect event visibility in the database, not only in discovery UI.
 -- Public events are discoverable by signed-in users; community events are
@@ -298,7 +298,7 @@ create or replace function public.register_for_event(
 )
 returns setof public.registrations
 language plpgsql security definer set search_path = public
-as $
+as $$
 declare
   me text := public._require_user();
   ev public.events%rowtype;
@@ -362,7 +362,7 @@ begin
 
   return next reg;
 end
-$;
+$$;
 
 -- A scanner does not need attendee PII. Only owners and users explicitly
 -- allowed to manage registrations or view analytics can read event rosters.
@@ -403,7 +403,7 @@ begin
     alter publication supabase_realtime add table public.events;
   end if;
 end
-$events_realtime$;
+$events_realtime$$;
 
 -- Registration/check-in changes refresh organizer attendance screens live.
 do $registrations_realtime$
@@ -417,7 +417,7 @@ begin
     alter publication supabase_realtime add table public.registrations;
   end if;
 end
-$registrations_realtime$;
+$registrations_realtime$$;
 
 -- Keep community membership and role changes live in Flutter clients.
 do $$
@@ -446,4 +446,4 @@ begin
     end if;
   end if;
 end
-$$;
+$$$;
