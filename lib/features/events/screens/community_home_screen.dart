@@ -324,7 +324,7 @@ class _CommunityHomeScreenState extends State<CommunityHomeScreen> {
       body: RefreshIndicator(
         onRefresh: _loadCommunityData,
         child: _isLoading
-            ? const ListView(children: [SizedBox(height: 260), Center(child: CircularProgressIndicator())])
+            ? ListView(children: const [SizedBox(height: 260), Center(child: CircularProgressIndicator())])
             : _errorMessage != null
             ? ListView(children: [
                 const SizedBox(height: 140),
