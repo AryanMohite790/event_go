@@ -1,3 +1,14 @@
+-- Identity helper: maps the authenticated Firebase UID to the app's EVG ID.
+-- Kept here as a prerequisite so this migration reports a clear dependency
+-- and can run even if the initial helper was not created in this database.
+create or replace function public.app_user_id()
+returns text
+language sql
+stable
+as $$
+  select 'EVG-' || upper(auth.jwt() ->> 'sub')
+$$;
+
 -- Community roles grant scoped access to events owned by that community.
 -- Owners/admins/sub-admins can view analytics and manage registrations;
 -- moderators can scan tickets only. Event staff permissions remain supported.
