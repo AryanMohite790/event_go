@@ -145,6 +145,19 @@ as $$
     )
 $$;
 
+-- Cancelled registrations no longer grant access to private event details.
+create or replace function public.has_registration(p_event_id text)
+returns boolean
+language sql stable security definer set search_path = public
+as $
+  select exists (
+    select 1 from public.registrations g
+    where g.event_id = p_event_id
+      and g.user_id = public.app_user_id()
+      and g.status <> 'cancelled'
+  )
+$;
+
 -- Respect event visibility in the database, not only in discovery UI.
 -- Public events are discoverable by signed-in users; community events are
 -- visible only to members; private events remain host/staff/registered-only.
