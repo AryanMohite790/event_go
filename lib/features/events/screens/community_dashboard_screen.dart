@@ -698,15 +698,6 @@ class _CommunityDashboardScreenState extends State<CommunityDashboardScreen> {
                       label: const Text('Open Community'),
                     ),
                   ),
-                  const SizedBox(height: 8),
-                  SizedBox(
-                    width: double.infinity,
-                    child: OutlinedButton.icon(
-                      onPressed: () => _openCommunityMembers(community),
-                      icon: const Icon(Icons.groups_outlined),
-                      label: const Text('View Members'),
-                    ),
-                  ),
                 ],
 
                 // PRIVATE COMMUNITY JOIN REQUESTS
