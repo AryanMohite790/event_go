@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../services/ticket_service.dart';
+import '../services/registration_service.dart';
 import '../../events/services/event_service.dart';
 import '../models/ticket_model.dart';
 import 'digital_ticket_screen.dart';
@@ -34,9 +35,20 @@ class _MyTicketsScreenState extends State<MyTicketsScreen> {
     });
 
     try {
-      final tickets = await TicketService.instance.getTicketsByUser(
+      final allTickets = await TicketService.instance.getTicketsByUser(
         widget.currentUserId,
       );
+
+      // Only show tickets whose registrations are still active.
+      final registrations = await RegistrationService.instance
+          .getRegistrationHistory(widget.currentUserId);
+      final activeRegistrationIds = registrations
+          .where((registration) => registration.status.name != 'cancelled')
+          .map((registration) => registration.registrationId)
+          .toSet();
+      final tickets = allTickets
+          .where((ticket) => activeRegistrationIds.contains(ticket.registrationId))
+          .toList();
 
       final Map<String, String> titles = {};
 
@@ -62,6 +74,63 @@ class _MyTicketsScreenState extends State<MyTicketsScreen> {
         _errorMessage = 'Unable to load your tickets. Please try again.';
         _isLoading = false;
       });
+    }
+  }
+
+  Future<void> _cancelTicket(TicketModel ticket) async {
+    if (ticket.isUsed) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('A checked-in ticket cannot be cancelled.')),
+      );
+      return;
+    }
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Cancel ticket?'),
+        content: const Text(
+          'Are you sure you want to cancel your registration for this event?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Keep ticket'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Cancel ticket'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true || !mounted) return;
+
+    try {
+      final cancelled = await RegistrationService.instance.cancelRegistration(
+        registrationId: ticket.registrationId,
+        userId: widget.currentUserId,
+      );
+
+      if (!mounted) return;
+
+      if (!cancelled) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Ticket could not be cancelled.')),
+        );
+        return;
+      }
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Ticket cancelled successfully.')),
+      );
+      await _loadTickets();
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Unable to cancel ticket: $error')),
+      );
     }
   }
 
@@ -178,7 +247,24 @@ class _MyTicketsScreenState extends State<MyTicketsScreen> {
                           ],
                         ),
                       ),
-                      trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+                      trailing: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.arrow_forward_ios, size: 16),
+                          const SizedBox(height: 6),
+                          TextButton(
+                            onPressed: ticket.isUsed
+                                ? null
+                                : () => _cancelTicket(ticket),
+                            style: TextButton.styleFrom(
+                              foregroundColor: Colors.red,
+                              padding: const EdgeInsets.symmetric(horizontal: 8),
+                              minimumSize: const Size(0, 32),
+                            ),
+                            child: const Text('Cancel'),
+                          ),
+                        ],
+                      ),
                       onTap: () {
                         Navigator.push(
                           context,
