@@ -367,7 +367,7 @@ class _CommunityHomeScreenState extends State<CommunityHomeScreen> {
                           const SizedBox(height: 24),
                           _buildPrivateNotice(),
                         ] else ...[
-                          if (_canManageMembers) ...[
+                          if (_isMember) ...[
                             const SizedBox(height: 18),
                             Wrap(
                               spacing: 10,
