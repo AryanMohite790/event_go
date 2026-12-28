@@ -177,6 +177,82 @@ create policy events_select on public.events
     )
   );
 
+-- Enforce event visibility inside the SECURITY DEFINER registration RPC.
+-- RLS alone is insufficient because the RPC intentionally bypasses table RLS.
+create or replace function public.register_for_event(
+  p_registration_id text,
+  p_event_id text,
+  p_attendee_name text,
+  p_attendee_email text
+)
+returns setof public.registrations
+language plpgsql security definer set search_path = public
+as $
+declare
+  me text := public._require_user();
+  ev public.events%rowtype;
+  active integer;
+  reg public.registrations%rowtype;
+begin
+  if btrim(coalesce(p_event_id, '')) = ''
+     or btrim(coalesce(p_attendee_name, '')) = ''
+     or btrim(coalesce(p_attendee_email, '')) = '' then
+    return;
+  end if;
+
+  select * into ev from public.events where event_id = p_event_id for update;
+  if not found
+     or ev.status <> 'published'
+     or now() >= ev.registration_deadline then
+    return;
+  end if;
+
+  if ev.visibility = 'community'
+     and not exists (
+       select 1 from public.community_members m
+       where m.community_id = ev.community_id and m.user_id = me
+     ) then
+    return;
+  end if;
+
+  if ev.visibility = 'private'
+     and not public.is_event_host(p_event_id)
+     and not public.is_event_staff(p_event_id) then
+    return;
+  end if;
+
+  if exists (
+    select 1 from public.registrations
+    where event_id = p_event_id and user_id = me and status <> 'cancelled'
+  ) then
+    return;
+  end if;
+
+  select count(*) into active
+  from public.registrations
+  where event_id = p_event_id and status <> 'cancelled';
+
+  if active >= ev.capacity then
+    return;
+  end if;
+
+  insert into public.registrations
+    (registration_id, event_id, user_id, attendee_name, attendee_email)
+  values
+    (p_registration_id, p_event_id, me, btrim(p_attendee_name), btrim(p_attendee_email))
+  returning * into reg;
+
+  insert into public.notifications
+    (notification_id, user_id, actor_user_id, event_id, title, message, type)
+  values
+    (public._new_id('NOT'), me, me, p_event_id, 'Registration Confirmed',
+     'You have successfully registered for ' || ev.title || '.',
+     'registrationConfirmed');
+
+  return next reg;
+end
+$;
+
 -- A scanner does not need attendee PII. Only owners and users explicitly
 -- allowed to manage registrations or view analytics can read event rosters.
 drop policy if exists registrations_select on public.registrations;
