@@ -604,7 +604,7 @@ class _CommunityDashboardScreenState extends State<CommunityDashboardScreen> {
                       IconButton(
                         tooltip: 'Edit Community',
                         onPressed: () => _openEditCommunity(community),
-                        icon: const Icon(
+                        icon: Icon(
                           Icons.edit_outlined,
                           color: Theme.of(context).colorScheme.primary,
                         ),
