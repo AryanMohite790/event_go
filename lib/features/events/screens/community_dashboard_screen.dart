@@ -397,14 +397,14 @@ class _CommunityDashboardScreenState extends State<CommunityDashboardScreen> {
       return Container(
         height: 155,
         width: double.infinity,
-        decoration: const BoxDecoration(
-          color: Color(0xFFE0E7FF),
-          borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
+        decoration: BoxDecoration(
+          color: Theme.of(context).colorScheme.primaryContainer,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(18)),
         ),
-        child: const Icon(
+        child: Icon(
           Icons.groups_rounded,
           size: 55,
-          color: Color(0xFF4F46E5),
+          color: Theme.of(context).colorScheme.primary,
         ),
       );
     }
@@ -420,11 +420,11 @@ class _CommunityDashboardScreenState extends State<CommunityDashboardScreen> {
           return Container(
             height: 155,
             width: double.infinity,
-            color: const Color(0xFFE0E7FF),
-            child: const Icon(
+            color: Theme.of(context).colorScheme.primaryContainer,
+            child: Icon(
               Icons.broken_image_outlined,
               size: 45,
-              color: Color(0xFF4F46E5),
+              color: Theme.of(context).colorScheme.primary,
             ),
           );
         },
@@ -520,7 +520,7 @@ class _CommunityDashboardScreenState extends State<CommunityDashboardScreen> {
     return ListView(
       children: [
         const SizedBox(height: 110),
-        Icon(Icons.groups_rounded, size: 75, color: Colors.indigo.shade200),
+        Icon(Icons.groups_rounded, size: 75, color: Theme.of(context).colorScheme.primaryContainer),
         const SizedBox(height: 18),
         const Center(
           child: Text(
@@ -606,7 +606,7 @@ class _CommunityDashboardScreenState extends State<CommunityDashboardScreen> {
                         onPressed: () => _openEditCommunity(community),
                         icon: const Icon(
                           Icons.edit_outlined,
-                          color: Color(0xFF4F46E5),
+                          color: Theme.of(context).colorScheme.primary,
                         ),
                       ),
                       IconButton(
@@ -714,7 +714,7 @@ class _CommunityDashboardScreenState extends State<CommunityDashboardScreen> {
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _openCreateCommunity,
-        backgroundColor: const Color(0xFF4F46E5),
+        backgroundColor: Theme.of(context).colorScheme.primary,
         foregroundColor: Colors.white,
         icon: const Icon(Icons.add),
         label: const Text('Create'),
