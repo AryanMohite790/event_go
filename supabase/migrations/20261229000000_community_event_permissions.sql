@@ -391,59 +391,64 @@ grant execute on function public.can_manage_event_registrations(text) to authent
 grant execute on function public.check_in_ticket(text, text) to authenticated;
 grant execute on function public.register_for_event(text, text, text, text) to authenticated;
 
--- Community home screens receive event publication and update changes live.
-do $events_realtime$
-begin
-  if exists (select 1 from pg_publication where pubname = 'supabase_realtime')
-     and not exists (
-       select 1 from pg_publication_tables
-       where pubname = 'supabase_realtime' and schemaname = 'public'
-         and tablename = 'events'
-     ) then
-    alter publication supabase_realtime add table public.events;
-  end if;
-end
-$events_realtime$;
-
--- Registration/check-in changes refresh organizer attendance screens live.
-do $registrations_realtime$
-begin
-  if exists (select 1 from pg_publication where pubname = 'supabase_realtime')
-     and not exists (
-       select 1 from pg_publication_tables
-       where pubname = 'supabase_realtime' and schemaname = 'public'
-         and tablename = 'registrations'
-     ) then
-    alter publication supabase_realtime add table public.registrations;
-  end if;
-end
-$registrations_realtime$;
-
--- Keep community membership and role changes live in Flutter clients.
+-- Add required tables to Supabase Realtime only when the publication exists
+-- and the table is not already part of it.
 do $$
 begin
-  if exists (select 1 from pg_publication where pubname = 'supabase_realtime') then
+  if exists (
+    select 1
+    from pg_publication
+    where pubname = 'supabase_realtime'
+  ) then
     if not exists (
-      select 1 from pg_publication_tables
-      where pubname = 'supabase_realtime' and schemaname = 'public'
+      select 1
+      from pg_publication_tables
+      where pubname = 'supabase_realtime'
+        and schemaname = 'public'
+        and tablename = 'events'
+    ) then
+      alter publication supabase_realtime add table public.events;
+    end if;
+
+    if not exists (
+      select 1
+      from pg_publication_tables
+      where pubname = 'supabase_realtime'
+        and schemaname = 'public'
+        and tablename = 'registrations'
+    ) then
+      alter publication supabase_realtime add table public.registrations;
+    end if;
+
+    if not exists (
+      select 1
+      from pg_publication_tables
+      where pubname = 'supabase_realtime'
+        and schemaname = 'public'
         and tablename = 'communities'
     ) then
       alter publication supabase_realtime add table public.communities;
     end if;
+
     if not exists (
-      select 1 from pg_publication_tables
-      where pubname = 'supabase_realtime' and schemaname = 'public'
+      select 1
+      from pg_publication_tables
+      where pubname = 'supabase_realtime'
+        and schemaname = 'public'
         and tablename = 'community_members'
     ) then
       alter publication supabase_realtime add table public.community_members;
     end if;
+
     if not exists (
-      select 1 from pg_publication_tables
-      where pubname = 'supabase_realtime' and schemaname = 'public'
+      select 1
+      from pg_publication_tables
+      where pubname = 'supabase_realtime'
+        and schemaname = 'public'
         and tablename = 'community_member_roles'
     ) then
       alter publication supabase_realtime add table public.community_member_roles;
     end if;
   end if;
-end
+end;
 $$;
