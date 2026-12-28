@@ -176,6 +176,21 @@ class CommunityService {
     return row == null ? null : _fromRow(row);
   }
 
+  Future<List<CommunityModel>> getCommunitiesByIds(
+    List<String> communityIds,
+  ) {
+    final ids = communityIds.where((id) => id.trim().isNotEmpty).toSet().toList();
+    if (ids.isEmpty) return Future.value([]);
+
+    return _list(
+      _db
+          .from(_table)
+          .select(_withMembers)
+          .inFilter('community_id', ids)
+          .order('created_at', ascending: false),
+    );
+  }
+
   Future<List<CommunityModel>> getCommunitiesByCreator(String userId) {
     return _list(
       _db
