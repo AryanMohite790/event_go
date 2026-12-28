@@ -13,22 +13,22 @@ class AppColors {
   static const Color lightIndigo = Color(0xFFFFE4E9);
 
   // LIGHT THEME
-  static const Color lightBackground = Color(0xFFFFF7F8);
+  static const Color lightBackground = Color(0xFFFFF8FA);
   static const Color lightSurface = Color(0xFFFFFFFF);
   static const Color lightText = Color(0xFF241820);
   static const Color lightSecondaryText = Color(0xFF786873);
-  static const Color lightBorder = Color(0xFFF0DCE2);
+  static const Color lightBorder = Color(0xFFF1E1E7);
   static const Color lightCard = Color(0xFFFFFFFF);
-  static const Color lightInput = Color(0xFFFFF1F4);
+  static const Color lightInput = Color(0xFFFFF2F5);
 
   // DARK THEME
-  static const Color darkBackground = Color(0xFF171218);
-  static const Color darkSurface = Color(0xFF211A22);
-  static const Color darkCard = Color(0xFF29212B);
-  static const Color darkInput = Color(0xFF302632);
-  static const Color darkText = Color(0xFFFFF5F8);
-  static const Color darkSecondaryText = Color(0xFFC1B2BE);
-  static const Color darkBorder = Color(0xFF493844);
+  static const Color darkBackground = Color(0xFF171827);
+  static const Color darkSurface = Color(0xFF222438);
+  static const Color darkCard = Color(0xFF292D43);
+  static const Color darkInput = Color(0xFF25283B);
+  static const Color darkText = Color(0xFFF7F7FC);
+  static const Color darkSecondaryText = Color(0xFFB9BDD0);
+  static const Color darkBorder = Color(0xFF3A3D56);
 
   // STATUS COLORS
   static const Color success = Color(0xFF10B981);
