@@ -704,7 +704,7 @@ class _CommunityDashboardScreenState extends State<CommunityDashboardScreen> {
                     child: OutlinedButton.icon(
                       onPressed: () => _openCommunityMembers(community),
                       icon: const Icon(Icons.groups_outlined),
-                      label: const Text('Members & Manage Roles'),
+                      label: const Text('View Members'),
                     ),
                   ),
                 ],
