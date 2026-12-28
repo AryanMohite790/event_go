@@ -7,6 +7,8 @@ import '../../roles/services/role_management_service.dart';
 import '../../registration/screens/event_registration_screen.dart';
 import '../../registration/screens/qr_scanner_screen.dart';
 import '../../registration/screens/attendance_dashboard_screen.dart';
+import '../../registration/services/registration_service.dart';
+import '../../registration/models/registration_model.dart';
 import '../../certificates/screens/manage_certificates_screen.dart';
 import 'edit_event_screen.dart';
 
@@ -31,6 +33,7 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
   bool _isLoading = true;
   bool _isDeleting = false;
   bool _canScanTickets = false;
+  bool _hasActiveRegistration = false;
 
   @override
   void initState() {
@@ -42,6 +45,7 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
     setState(() {
       _isLoading = true;
       _canScanTickets = false;
+      _hasActiveRegistration = false;
     });
 
     try {
@@ -80,6 +84,22 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
       }
 
       final isHost = event.hostUserId == widget.currentUserId;
+      bool hasActiveRegistration = false;
+
+      if (!isHost) {
+        try {
+          final registrations = await RegistrationService.instance
+              .getRegistrationsByUser(widget.currentUserId);
+          hasActiveRegistration = registrations.any(
+            (registration) =>
+                registration.eventId == event.eventId &&
+                registration.status != RegistrationStatus.cancelled,
+          );
+        } catch (_) {
+          hasActiveRegistration = false;
+        }
+      }
+
       bool canScan = isHost;
 
       if (!isHost && event.status == EventStatus.published) {
@@ -100,6 +120,7 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
 
       setState(() {
         _canScanTickets = canScan;
+        _hasActiveRegistration = hasActiveRegistration;
         _isLoading = false;
       });
     } catch (e) {
@@ -512,9 +533,9 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
                     child: FilledButton.icon(
                       onPressed: _registerForEvent,
                       icon: const Icon(Icons.confirmation_number_outlined),
-                      label: const Text(
-                        'Register for Event',
-                        style: TextStyle(
+                      label: Text(
+                        _hasActiveRegistration ? 'View Ticket' : 'Register for Event',
+                        style: const TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
                         ),
