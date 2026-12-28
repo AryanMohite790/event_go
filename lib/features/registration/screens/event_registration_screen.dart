@@ -231,6 +231,24 @@ class _EventRegistrationScreenState extends State<EventRegistrationScreen> {
       );
     }
 
+    // Until a separate organizer-configurable cutoff is exposed in the form,
+    // the event start time is the registration deadline. Existing registrants
+    // can still open their ticket after registration closes.
+    if (_registration == null && !DateTime.now().isBefore(event.startDate)) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Registration Closed')),
+        body: const Center(
+          child: Padding(
+            padding: EdgeInsets.all(24),
+            child: Text(
+              'Registration for this event has closed.',
+              textAlign: TextAlign.center,
+            ),
+          ),
+        ),
+      );
+    }
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('Event Registration'),
