@@ -1,0 +1,168 @@
+-- Community roles grant scoped access to events owned by that community.
+-- Owners/admins/sub-admins can view analytics and manage registrations;
+-- moderators can scan tickets only. Event staff permissions remain supported.
+
+create table if not exists public.community_member_roles (
+  community_id text not null references public.communities(community_id) on delete cascade,
+  user_id text not null,
+  role text not null default 'member'
+    check (role in ('owner', 'admin', 'sub_admin', 'moderator', 'member')),
+  assigned_by text,
+  assigned_at timestamptz not null default now(),
+  primary key (community_id, user_id)
+);
+
+alter table public.community_member_roles
+  add column if not exists assigned_by text;
+alter table public.community_member_roles
+  add column if not exists assigned_at timestamptz not null default now();
+
+create unique index if not exists community_member_roles_community_user_uidx
+  on public.community_member_roles (community_id, user_id);
+create index if not exists community_member_roles_user_idx
+  on public.community_member_roles (user_id, community_id);
+
+-- Ensure community creators are always represented as owners, including
+-- communities created before this migration.
+insert into public.community_member_roles
+  (community_id, user_id, role, assigned_by)
+select c.community_id, c.creator_user_id, 'owner', c.creator_user_id
+from public.communities c
+on conflict (community_id, user_id) do update
+set role = 'owner', assigned_by = excluded.assigned_by;
+
+alter table public.community_member_roles enable row level security;
+drop policy if exists community_roles_select_members on public.community_member_roles;
+create policy community_roles_select_members on public.community_member_roles
+  for select to authenticated
+  using (
+    exists (
+      select 1 from public.community_members m
+      where m.community_id = community_member_roles.community_id
+        and m.user_id = public.app_user_id()
+    )
+  );
+
+create or replace function public.community_role_for(
+  p_community_id text,
+  p_user_id text default public.app_user_id()
+)
+returns text
+language sql stable security definer set search_path = public
+as $$
+  select case
+    when c.creator_user_id = p_user_id then 'owner'
+    else coalesce((
+      select r.role from public.community_member_roles r
+      where r.community_id = c.community_id and r.user_id = p_user_id
+    ), 'member')
+  end
+  from public.communities c
+  where c.community_id = p_community_id
+$$;
+
+create or replace function public.can_scan_tickets(p_event_id text)
+returns boolean
+language sql stable security definer set search_path = public
+as $$
+  select public.is_event_host(p_event_id)
+    or exists (
+      select 1
+      from public.events e
+      join public.community_members m on m.community_id = e.community_id
+      join public.community_member_roles r
+        on r.community_id = m.community_id and r.user_id = m.user_id
+      where e.event_id = p_event_id
+        and m.user_id = public.app_user_id()
+        and r.role in ('owner', 'admin', 'sub_admin', 'moderator')
+    )
+    or exists (
+      select 1
+      from public.event_user_roles r
+      join public.staff_permissions p
+        on p.event_id = r.event_id and p.user_id = r.user_id
+      where r.event_id = p_event_id
+        and r.user_id = public.app_user_id()
+        and r.role = 'staff'
+        and p.scan_tickets
+    )
+$$;
+
+create or replace function public.can_view_event_analytics(p_event_id text)
+returns boolean
+language sql stable security definer set search_path = public
+as $$
+  select public.is_event_host(p_event_id)
+    or exists (
+      select 1
+      from public.events e
+      join public.community_members m on m.community_id = e.community_id
+      join public.community_member_roles r
+        on r.community_id = m.community_id and r.user_id = m.user_id
+      where e.event_id = p_event_id
+        and m.user_id = public.app_user_id()
+        and r.role in ('owner', 'admin', 'sub_admin')
+    )
+    or exists (
+      select 1
+      from public.event_user_roles r
+      join public.staff_permissions p
+        on p.event_id = r.event_id and p.user_id = r.user_id
+      where r.event_id = p_event_id
+        and r.user_id = public.app_user_id()
+        and r.role = 'staff'
+        and (p.view_analytics or p.manage_registrations)
+    )
+$$;
+
+create or replace function public.can_manage_event_registrations(p_event_id text)
+returns boolean
+language sql stable security definer set search_path = public
+as $$
+  select public.is_event_host(p_event_id)
+    or exists (
+      select 1
+      from public.events e
+      join public.community_members m on m.community_id = e.community_id
+      join public.community_member_roles r
+        on r.community_id = m.community_id and r.user_id = m.user_id
+      where e.event_id = p_event_id
+        and m.user_id = public.app_user_id()
+        and r.role in ('owner', 'admin', 'sub_admin')
+    )
+    or exists (
+      select 1
+      from public.event_user_roles r
+      join public.staff_permissions p
+        on p.event_id = r.event_id and p.user_id = r.user_id
+      where r.event_id = p_event_id
+        and r.user_id = public.app_user_id()
+        and r.role = 'staff'
+        and p.manage_registrations
+    )
+$$;
+
+-- A scanner does not need attendee PII. Only owners and users explicitly
+-- allowed to manage registrations or view analytics can read event rosters.
+drop policy if exists registrations_select on public.registrations;
+create policy registrations_select on public.registrations
+  for select to authenticated
+  using (
+    user_id = public.app_user_id()
+    or public.can_manage_event_registrations(event_id)
+    or public.can_view_event_analytics(event_id)
+  );
+
+drop policy if exists tickets_select on public.tickets;
+create policy tickets_select on public.tickets
+  for select to authenticated
+  using (
+    user_id = public.app_user_id()
+    or public.is_event_host(event_id)
+    or public.can_manage_event_registrations(event_id)
+  );
+
+grant execute on function public.community_role_for(text, text) to authenticated;
+grant execute on function public.can_scan_tickets(text) to authenticated;
+grant execute on function public.can_view_event_analytics(text) to authenticated;
+grant execute on function public.can_manage_event_registrations(text) to authenticated;
