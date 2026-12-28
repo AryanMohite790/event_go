@@ -4,12 +4,15 @@
 
 create table if not exists public.community_member_roles (
   community_id text not null references public.communities(community_id) on delete cascade,
-  user_id text not null,
+  user_id text not null references public.profiles(user_id) on delete cascade,
   role text not null default 'member'
     check (role in ('owner', 'admin', 'sub_admin', 'moderator', 'member')),
-  assigned_by text,
+  assigned_by text references public.profiles(user_id) on delete set null,
   assigned_at timestamptz not null default now(),
-  primary key (community_id, user_id)
+  primary key (community_id, user_id),
+  constraint community_member_roles_membership_fk
+    foreign key (community_id, user_id)
+    references public.community_members(community_id, user_id) on delete cascade
 );
 
 alter table public.community_member_roles
