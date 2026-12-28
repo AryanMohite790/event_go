@@ -9,6 +9,7 @@ import 'create_community_screen.dart';
 import 'community_join_requests_screen.dart';
 import 'community_members_screen.dart';
 import 'edit_community_screen.dart';
+import 'community_home_screen.dart';
 
 class CommunityDashboardScreen extends StatefulWidget {
   final String currentUserId;
@@ -308,6 +309,19 @@ class _CommunityDashboardScreenState extends State<CommunityDashboardScreen> {
     if (mounted) {
       await _loadCommunities();
     }
+  }
+
+  Future<void> _openCommunity(CommunityModel community) async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => CommunityHomeScreen(
+          community: community,
+          currentUserId: widget.currentUserId,
+        ),
+      ),
+    );
+    if (mounted) await _loadCommunities();
   }
 
   // OPEN COMMUNITY MEMBERS AND ROLE MANAGEMENT
@@ -674,15 +688,23 @@ class _CommunityDashboardScreenState extends State<CommunityDashboardScreen> {
                   ],
                 ),
 
-                // MEMBER MANAGEMENT
                 if (isMember) ...[
                   const SizedBox(height: 12),
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton.icon(
+                      onPressed: () => _openCommunity(community),
+                      icon: const Icon(Icons.open_in_new_rounded),
+                      label: const Text('Open Community'),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
                   SizedBox(
                     width: double.infinity,
                     child: OutlinedButton.icon(
                       onPressed: () => _openCommunityMembers(community),
                       icon: const Icon(Icons.groups_outlined),
-                      label: const Text('View Members & Manage Roles'),
+                      label: const Text('Members & Manage Roles'),
                     ),
                   ),
                 ],
