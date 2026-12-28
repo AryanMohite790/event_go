@@ -83,6 +83,25 @@ class RoleManagementService {
     return row == null ? null : StaffPermissions.fromMap(RowMapper.fromRow(row));
   }
 
+  /// Server-authoritative access checks. These include both event staff
+  /// permissions and the mapped role of the event's parent community.
+  Future<bool> canScanTickets({required String eventId}) async {
+    final result = await SupabaseService.guard<dynamic>(
+      () => _db.rpc('can_scan_tickets', params: {'p_event_id': eventId}),
+    );
+    return result == true;
+  }
+
+  Future<bool> canViewAnalytics({required String eventId}) async {
+    final result = await SupabaseService.guard<dynamic>(
+      () => _db.rpc(
+        'can_view_event_analytics',
+        params: {'p_event_id': eventId},
+      ),
+    );
+    return result == true;
+  }
+
   Future<void> removeStaff(
       {required String eventId, required String userId}) async {
     await SupabaseService.guard<dynamic>(() => _db.rpc('remove_staff',
