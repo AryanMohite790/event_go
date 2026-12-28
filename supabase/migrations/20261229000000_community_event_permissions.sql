@@ -52,7 +52,7 @@ create or replace function public.community_role_for(
 )
 returns text
 language sql stable security definer set search_path = public
-as $$$
+as $
   select case
     when c.creator_user_id = p_user_id then 'owner'
     else coalesce((
@@ -62,12 +62,12 @@ as $$$
   end
   from public.communities c
   where c.community_id = p_community_id
-$$$;
+$;
 
 create or replace function public.can_scan_tickets(p_event_id text)
 returns boolean
 language sql stable security definer set search_path = public
-as $$$
+as $
   select public.is_event_host(p_event_id)
     or exists (
       select 1
@@ -89,12 +89,12 @@ as $$$
         and r.role = 'staff'
         and p.scan_tickets
     )
-$$$;
+$;
 
 create or replace function public.can_view_event_analytics(p_event_id text)
 returns boolean
 language sql stable security definer set search_path = public
-as $$$
+as $
   select public.is_event_host(p_event_id)
     or exists (
       select 1
@@ -116,12 +116,12 @@ as $$$
         and r.role = 'staff'
         and (p.view_analytics or p.manage_registrations)
     )
-$$$;
+$;
 
 create or replace function public.can_manage_event_registrations(p_event_id text)
 returns boolean
 language sql stable security definer set search_path = public
-as $$$
+as $
   select public.is_event_host(p_event_id)
     or exists (
       select 1
@@ -143,7 +143,7 @@ as $$$
         and r.role = 'staff'
         and p.manage_registrations
     )
-$$$;
+$;
 
 -- Check authorization before looking up the ticket, preventing ticket-ID probing.
 create or replace function public.check_in_ticket(
@@ -446,4 +446,4 @@ begin
     end if;
   end if;
 end
-$$$;
+$;
