@@ -42,6 +42,10 @@ class _EditCommunityScreenState extends State<EditCommunityScreen> {
   XFile? _newCoverImage;
   bool _isLoading = false;
 
+  static const Color _primary = Color(0xFFF04465);
+  static const Color _fieldText = Color(0xFF35232A);
+  static const Color _fieldHint = Color(0xFF806C73);
+
   @override
   void initState() {
     super.initState();
@@ -185,7 +189,11 @@ class _EditCommunityScreenState extends State<EditCommunityScreen> {
       padding: const EdgeInsets.only(bottom: 9),
       child: Text(
         label,
-        style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+        style: const TextStyle(
+          color: _fieldText,
+          fontWeight: FontWeight.w600,
+          fontSize: 14,
+        ),
       ),
     );
   }
@@ -193,9 +201,11 @@ class _EditCommunityScreenState extends State<EditCommunityScreen> {
   InputDecoration _decoration(String hint, IconData icon) {
     return InputDecoration(
       hintText: hint,
-      prefixIcon: Icon(icon, color: const Color(0xFFF04465)),
+      hintStyle: const TextStyle(color: _fieldHint),
+      prefixIcon: Icon(icon, color: _primary),
       filled: true,
       fillColor: const Color(0xFFFFF0F3),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
         borderSide: BorderSide.none,
@@ -204,6 +214,19 @@ class _EditCommunityScreenState extends State<EditCommunityScreen> {
         borderRadius: BorderRadius.circular(14),
         borderSide: const BorderSide(color: Color(0xFFF3DDE3)),
       ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: _primary, width: 1.5),
+      ),
+      errorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: Colors.red),
+      ),
+      focusedErrorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: Colors.red, width: 1.5),
+      ),
+      counterStyle: const TextStyle(color: _fieldHint),
     );
   }
 
@@ -235,7 +258,6 @@ class _EditCommunityScreenState extends State<EditCommunityScreen> {
               )
             else
               _coverPlaceholder(),
-
             Positioned(
               left: 12,
               right: 12,
@@ -275,12 +297,15 @@ class _EditCommunityScreenState extends State<EditCommunityScreen> {
         SizedBox(height: 10),
         Text(
           'Add Community Cover',
-          style: TextStyle(fontWeight: FontWeight.bold),
+          style: TextStyle(
+            color: _fieldText,
+            fontWeight: FontWeight.bold,
+          ),
         ),
         SizedBox(height: 5),
         Text(
           'JPG, PNG or WebP • Maximum 5 MB',
-          style: TextStyle(color: Colors.grey, fontSize: 12),
+          style: TextStyle(color: _fieldHint, fontSize: 12),
         ),
       ],
     );
@@ -288,8 +313,6 @@ class _EditCommunityScreenState extends State<EditCommunityScreen> {
 
   @override
   Widget build(BuildContext context) {
-    const primary = Color(0xFFF04465);
-
     return PopScope(
       canPop: !_isLoading,
       child: Scaffold(
@@ -303,13 +326,17 @@ class _EditCommunityScreenState extends State<EditCommunityScreen> {
               children: [
                 _buildLabel('Community Cover Image'),
                 _buildCoverPreview(),
-
                 const SizedBox(height: 24),
-
                 _buildLabel('Community Name'),
                 TextFormField(
                   controller: _nameController,
                   enabled: !_isLoading,
+                  style: const TextStyle(
+                    color: _fieldText,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w500,
+                  ),
+                  cursorColor: _primary,
                   textCapitalization: TextCapitalization.words,
                   maxLength: 60,
                   decoration: _decoration(
@@ -320,25 +347,26 @@ class _EditCommunityScreenState extends State<EditCommunityScreen> {
                     if (value == null || value.trim().isEmpty) {
                       return 'Community name is required';
                     }
-
                     if (value.trim().length < 3) {
                       return 'Name must contain at least 3 characters';
                     }
-
                     if (value.trim().length > 60) {
                       return 'Name cannot exceed 60 characters';
                     }
-
                     return null;
                   },
                 ),
-
                 const SizedBox(height: 18),
-
                 _buildLabel('Description'),
                 TextFormField(
                   controller: _descriptionController,
                   enabled: !_isLoading,
+                  style: const TextStyle(
+                    color: _fieldText,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w500,
+                  ),
+                  cursorColor: _primary,
                   maxLines: 4,
                   maxLength: 300,
                   decoration: _decoration(
@@ -346,12 +374,17 @@ class _EditCommunityScreenState extends State<EditCommunityScreen> {
                     Icons.description_outlined,
                   ),
                 ),
-
                 const SizedBox(height: 10),
-
                 _buildLabel('Community Category'),
                 DropdownButtonFormField<String>(
                   initialValue: _selectedCategory,
+                  style: const TextStyle(
+                    color: _fieldText,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w500,
+                  ),
+                  dropdownColor: Colors.white,
+                  iconEnabledColor: _primary,
                   decoration: _decoration(
                     'Select category',
                     Icons.category_outlined,
@@ -359,7 +392,10 @@ class _EditCommunityScreenState extends State<EditCommunityScreen> {
                   items: _categories.map((category) {
                     return DropdownMenuItem(
                       value: category,
-                      child: Text(category),
+                      child: Text(
+                        category,
+                        style: const TextStyle(color: _fieldText),
+                      ),
                     );
                   }).toList(),
                   onChanged: _isLoading
@@ -370,9 +406,7 @@ class _EditCommunityScreenState extends State<EditCommunityScreen> {
                           }
                         },
                 ),
-
                 const SizedBox(height: 24),
-
                 _buildLabel('Community Privacy'),
                 Container(
                   decoration: BoxDecoration(
@@ -382,17 +416,23 @@ class _EditCommunityScreenState extends State<EditCommunityScreen> {
                   ),
                   child: SwitchListTile(
                     value: _isPublic,
-                    activeThumbColor: primary,
+                    activeThumbColor: _primary,
                     title: Text(
                       _isPublic ? 'Public Community' : 'Private Community',
-                      style: const TextStyle(fontWeight: FontWeight.bold),
+                      style: const TextStyle(
+                        color: _fieldText,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                     subtitle: Text(
-                      _isPublic ? 'Anyone can join this community directly.' : 'People must request to join. You control approval.',
+                      _isPublic
+                          ? 'Anyone can join this community directly.'
+                          : 'People must request to join. You control approval.',
+                      style: const TextStyle(color: _fieldHint),
                     ),
-                    secondary: Icon(
-                      _isPublic ? Icons.public : Icons.lock_outline,
-                      color: primary,
+                    secondary: const Icon(
+                      Icons.public,
+                      color: _primary,
                       size: 28,
                     ),
                     onChanged: _isLoading
@@ -402,16 +442,14 @@ class _EditCommunityScreenState extends State<EditCommunityScreen> {
                           },
                   ),
                 ),
-
                 const SizedBox(height: 32),
-
                 SizedBox(
                   width: double.infinity,
                   height: 54,
                   child: ElevatedButton(
                     onPressed: _isLoading ? null : _saveChanges,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: primary,
+                      backgroundColor: _primary,
                       foregroundColor: Colors.white,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(15),
