@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
-import '../utils/ticket_qr_parser.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../profile/services/user_profile_service.dart';
 import '../services/ticket_service.dart';
+import '../utils/ticket_qr_parser.dart';
 
 class QrScannerScreen extends StatefulWidget {
   final String eventId;
@@ -46,7 +46,8 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
 
       if (ticketId == null) {
         title = 'Invalid QR Code';
-        message = 'This QR code is not a valid Event.Go ticket. Please scan the QR shown on the attendee’s digital ticket.';
+        message =
+            'This QR code is not a valid Event.Go ticket. Please scan the QR shown on the attendee’s digital ticket.';
       } else {
         // Supabase validates the ticket, event, registration state and the
         // scanner's community/staff permission atomically.
