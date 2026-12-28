@@ -95,14 +95,12 @@ class _MessagesScreenState extends State<MessagesScreen> {
       return;
     }
 
-    // Avoid multiple overlapping inbox requests.
     if (_loadingConversations) {
       _reloadPending = true;
       return;
     }
 
     _loadingConversations = true;
-
     try {
       final rows = await _supabase
           .from('conversations')
@@ -112,62 +110,86 @@ class _MessagesScreenState extends State<MessagesScreen> {
             'user_two_id.eq.$_currentUserId',
           );
 
-      final List<Map<String, dynamic>> result = [];
-
-      for (final row in rows) {
-        final conversation = Map<String, dynamic>.from(row);
-
-        final userOne = conversation['user_one_id'].toString();
-        final userTwo = conversation['user_two_id'].toString();
-
-        final otherUserId = userOne == _currentUserId ? userTwo : userOne;
-
-        final profile = await _supabase
-            .from('profiles')
-            .select('user_id, name, username, image_path')
-            .eq('user_id', otherUserId)
-            .maybeSingle();
-
-        final latestMessage = await _supabase
-            .from('messages')
-            .select('content, created_at')
-            .eq('conversation_id', conversation['conversation_id'])
-            .order('created_at', ascending: false)
-            .limit(1)
-            .maybeSingle();
-
-        conversation['other_user'] = profile;
-        conversation['latest_message'] = latestMessage;
-
-        result.add(conversation);
+      final conversations = List<Map<String, dynamic>>.from(rows);
+      if (conversations.isEmpty) {
+        if (mounted) {
+          setState(() {
+            _conversations = [];
+            _loading = false;
+            _error = null;
+          });
+        }
+        return;
       }
 
-      result.sort((a, b) {
+      final otherIds = conversations.map((conversation) {
+        final first = conversation['user_one_id'].toString();
+        final second = conversation['user_two_id'].toString();
+        return first == _currentUserId ? second : first;
+      }).toSet().toList();
+
+      final conversationIds = conversations
+          .map((conversation) => conversation['conversation_id'])
+          .whereType<Object>()
+          .toList();
+
+      // Fetch related inbox data in batches instead of issuing two queries
+      // for every conversation.
+      final responses = await Future.wait([
+        _supabase.from('profiles')
+            .select('user_id, name, username, image_path')
+            .inFilter('user_id', otherIds),
+        _supabase.from('messages')
+            .select('conversation_id, content, created_at')
+            .inFilter('conversation_id', conversationIds)
+            .order('created_at', ascending: false),
+      ]);
+
+      final profiles = <String, Map<String, dynamic>>{
+        for (final profile in responses[0])
+          profile['user_id'].toString(): Map<String, dynamic>.from(profile),
+      };
+      final latestMessages = <String, Map<String, dynamic>>{};
+      for (final message in responses[1]) {
+        final id = message['conversation_id'].toString();
+        latestMessages.putIfAbsent(
+          id,
+          () => Map<String, dynamic>.from(message),
+        );
+      }
+
+      for (final conversation in conversations) {
+        final first = conversation['user_one_id'].toString();
+        final second = conversation['user_two_id'].toString();
+        final otherId = first == _currentUserId ? second : first;
+        final conversationId = conversation['conversation_id'].toString();
+        conversation['other_user'] = profiles[otherId];
+        conversation['latest_message'] = latestMessages[conversationId];
+      }
+
+      conversations.sort((a, b) {
         final aTime = a['latest_message']?['created_at'] ?? a['created_at'];
-
         final bTime = b['latest_message']?['created_at'] ?? b['created_at'];
-
-        return DateTime.parse(bTime.toString())
-            .compareTo(DateTime.parse(aTime.toString()));
+        final aDate = DateTime.tryParse(aTime.toString()) ?? DateTime(1970);
+        final bDate = DateTime.tryParse(bTime.toString()) ?? DateTime(1970);
+        return bDate.compareTo(aDate);
       });
 
       if (!mounted) return;
-
       setState(() {
-        _conversations = result;
+        _conversations = conversations;
         _loading = false;
         _error = null;
       });
-    } catch (e) {
+    } catch (error) {
+      debugPrint('INBOX LOAD ERROR: $error');
       if (!mounted) return;
-
       setState(() {
         _loading = false;
-        _error = e.toString();
+        _error = 'Unable to load messages. Pull down to try again.';
       });
     } finally {
       _loadingConversations = false;
-
       if (_reloadPending && mounted) {
         _reloadPending = false;
         _loadConversations();
