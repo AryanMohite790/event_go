@@ -143,8 +143,15 @@ class _PostsScreenState extends State<PostsScreen> {
                         final post = _posts[index];
                         final url = post['media_url']?.toString() ?? '';
                         return Card(
-                          margin: const EdgeInsets.only(bottom: 16),
+                          margin: const EdgeInsets.only(bottom: 18),
                           clipBehavior: Clip.antiAlias,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(26),
+                            side: BorderSide(
+                              color: Theme.of(context).colorScheme.outlineVariant
+                                  .withValues(alpha: 0.55),
+                            ),
+                          ),
                           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                             ListTile(
                               leading: CircleAvatar(backgroundColor: AppColors.primary.withValues(alpha: .12), child: const Icon(Icons.person, color: AppColors.primary)),
@@ -156,7 +163,7 @@ class _PostsScreenState extends State<PostsScreen> {
                                 errorBuilder: (_, __, ___) => const SizedBox(height: 120, child: Center(child: Icon(Icons.broken_image_outlined)))),
                             if ((post['caption'] ?? '').toString().isNotEmpty)
                               Padding(padding: const EdgeInsets.fromLTRB(16, 12, 16, 4), child: Text(post['caption'].toString())),
-                            ButtonBar(alignment: MainAxisAlignment.start, children: [
+                            OverflowBar(alignment: MainAxisAlignment.start, children: [
                               TextButton.icon(onPressed: () => _toggleLike(post), icon: Icon(post['liked'] == true ? Icons.favorite : Icons.favorite_border, color: post['liked'] == true ? Colors.red : null), label: Text('${post['like_count'] ?? 0}')),
                               TextButton.icon(onPressed: () => _share(post), icon: const Icon(Icons.share_outlined), label: const Text('Share')),
                             ]),
