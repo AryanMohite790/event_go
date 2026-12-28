@@ -188,16 +188,38 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
                 ? _selectedIndex
                 : 0;
 
+            void changePage(int index) {
+              if (index < 0 || index >= pages.length || index == _selectedIndex) {
+                return;
+              }
+              setState(() => _selectedIndex = index);
+            }
+
             return Scaffold(
-              body: IndexedStack(index: safeIndex, children: pages),
-              bottomNavigationBar: NavigationBar(
-                height: 72,
-                selectedIndex: safeIndex,
-                onDestinationSelected: (index) {
-                  setState(() {
-                    _selectedIndex = index;
-                  });
+              body: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onHorizontalDragEnd: (details) {
+                  final velocity = details.primaryVelocity ?? 0;
+                  if (velocity.abs() < 180) return;
+                  // Swipe left = next tab; swipe right = previous tab.
+                  changePage(velocity < 0 ? safeIndex + 1 : safeIndex - 1);
                 },
+                child: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 220),
+                  switchInCurve: Curves.easeOutCubic,
+                  switchOutCurve: Curves.easeInCubic,
+                  child: KeyedSubtree(
+                    key: ValueKey<int>(safeIndex),
+                    child: pages[safeIndex],
+                  ),
+                ),
+              ),
+              bottomNavigationBar: NavigationBar(
+                height: 76,
+                elevation: 8,
+                labelBehavior: NavigationDestinationLabelBehavior.onlyShowSelected,
+                selectedIndex: safeIndex,
+                onDestinationSelected: changePage,
                 destinations: [
                   const NavigationDestination(
                     icon: Icon(Icons.home_outlined),
