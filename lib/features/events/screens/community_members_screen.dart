@@ -353,7 +353,7 @@ class _CommunityMembersScreenState extends State<CommunityMembersScreen> {
           ? null
           : Text(
               name.isNotEmpty ? name[0].toUpperCase() : '?',
-              style: const TextStyle(
+              style: TextStyle(
                 color: Theme.of(context).colorScheme.primary,
                 fontWeight: FontWeight.bold,
               ),
