@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/services/supabase_service.dart';
 import '../../profile/services/user_profile_service.dart';
@@ -34,6 +37,9 @@ class _EventsDashboardScreenState extends State<EventsDashboardScreen>
   bool _hasOwnedEvents = false;
   bool _isCancelling = false;
   String? _errorMessage;
+  RealtimeChannel? _eventsChannel;
+  Timer? _refreshDebounce;
+  int _loadGeneration = 0;
 
   static const Color _primaryColor = Color(0xFFF04465);
 
@@ -42,12 +48,61 @@ class _EventsDashboardScreenState extends State<EventsDashboardScreen>
     super.initState();
     _tabController = TabController(length: 2, vsync: this);
     _loadEvents();
+    _subscribeToEventChanges();
   }
 
   @override
   void dispose() {
+    _refreshDebounce?.cancel();
+    final channel = _eventsChannel;
+    if (channel != null) {
+      unawaited(
+        SupabaseService.client.removeChannel(channel).then<void>((_) {}),
+      );
+    }
     _tabController.dispose();
     super.dispose();
+  }
+
+  void _subscribeToEventChanges() {
+    _eventsChannel = SupabaseService.client
+        .channel('events-dashboard-${widget.currentUserId}')
+        .onPostgresChanges(
+          event: PostgresChangeEvent.all,
+          schema: 'public',
+          table: 'events',
+          callback: (_) => _queueEventRefresh(),
+        )
+        .onPostgresChanges(
+          event: PostgresChangeEvent.all,
+          schema: 'public',
+          table: 'registrations',
+          filter: PostgresChangeFilter(
+            type: PostgresChangeFilterType.eq,
+            column: 'user_id',
+            value: widget.currentUserId,
+          ),
+          callback: (_) => _queueEventRefresh(),
+        )
+        .onPostgresChanges(
+          event: PostgresChangeEvent.all,
+          schema: 'public',
+          table: 'community_members',
+          filter: PostgresChangeFilter(
+            type: PostgresChangeFilterType.eq,
+            column: 'user_id',
+            value: widget.currentUserId,
+          ),
+          callback: (_) => _queueEventRefresh(),
+        )
+        .subscribe();
+  }
+
+  void _queueEventRefresh() {
+    _refreshDebounce?.cancel();
+    _refreshDebounce = Timer(const Duration(milliseconds: 500), () {
+      if (mounted) _loadEvents();
+    });
   }
 
   // ------------------------------------------------------------
@@ -55,6 +110,7 @@ class _EventsDashboardScreenState extends State<EventsDashboardScreen>
   // ------------------------------------------------------------
 
   Future<void> _loadEvents() async {
+    final generation = ++_loadGeneration;
     if (!mounted) return;
 
     setState(() {
@@ -143,7 +199,7 @@ class _EventsDashboardScreenState extends State<EventsDashboardScreen>
             community?.name ?? 'Community unavailable';
       }
 
-      if (!mounted) return;
+      if (!mounted || generation != _loadGeneration) return;
 
       setState(() {
         _exploreEvents = exploreEvents;
@@ -153,7 +209,7 @@ class _EventsDashboardScreenState extends State<EventsDashboardScreen>
         _isLoading = false;
       });
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || generation != _loadGeneration) return;
 
       setState(() {
         _isLoading = false;
