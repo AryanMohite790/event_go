@@ -64,6 +64,19 @@ class _CommunityMembersScreenState extends State<CommunityMembersScreen> {
     }
   }
 
+  String _roleDescription(String role) {
+    switch (role) {
+      case 'admin':
+        return 'Can manage community roles, view event analytics, manage registrations and scan tickets.';
+      case 'sub_admin':
+        return 'Can view event analytics, manage registrations and scan tickets.';
+      case 'moderator':
+        return 'Can scan attendee tickets and help with event check-in.';
+      default:
+        return 'Can view community events and register for events.';
+    }
+  }
+
   @override
   void initState() {
     super.initState();
@@ -427,6 +440,14 @@ class _CommunityMembersScreenState extends State<CommunityMembersScreen> {
                     });
                   }
                 },
+              ),
+              const SizedBox(height: 8),
+              Text(
+                _roleDescription(_selectedRole),
+                style: TextStyle(
+                  fontSize: 12,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
               ),
               const SizedBox(height: 12),
               SizedBox(
