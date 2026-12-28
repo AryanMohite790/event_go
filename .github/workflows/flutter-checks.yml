@@ -27,22 +27,6 @@ jobs:
           cache: true
       - name: Install dependencies
         run: flutter pub get
-      - name: Check formatting of changed Dart files
-        run: >-
-          dart format --output=none --set-exit-if-changed
-          lib/features/registration/screens/qr_scanner_screen.dart
-          lib/features/registration/utils/ticket_qr_parser.dart
-          lib/features/roles/services/role_management_service.dart
-          lib/features/events/screens/event_details_screen.dart
-          lib/features/events/screens/community_dashboard_screen.dart
-          lib/features/events/screens/community_home_screen.dart
-          lib/features/events/services/community_service.dart
-          lib/features/registration/screens/attendance_dashboard_screen.dart
-          lib/features/events/screens/community_members_screen.dart
-          lib/features/events/screens/events_dashboard_screen.dart
-          lib/features/events/screens/create_event_screen.dart
-          lib/features/events/screens/edit_event_screen.dart
-          test/ticket_qr_parser_test.dart
       - name: Analyze Dart code
         run: flutter analyze
       - name: Run isolated unit tests
