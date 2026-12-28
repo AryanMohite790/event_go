@@ -472,7 +472,7 @@ class _HomeScreenState extends State<_HomeScreen> {
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
             ),
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(18),
             boxShadow: [
               BoxShadow(
                 color: primaryColor.withValues(alpha: 0.20),
@@ -567,7 +567,7 @@ class _HomeScreenState extends State<_HomeScreen> {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
-        borderRadius: BorderRadius.circular(25),
+        borderRadius: BorderRadius.circular(30),
         boxShadow: [
           BoxShadow(
             color: primaryColor.withValues(alpha: 0.18),
@@ -1139,7 +1139,7 @@ class _EventCard extends StatelessWidget {
       elevation: 1,
       margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(26),
         side: BorderSide(
           color: theme.colorScheme.outlineVariant.withValues(alpha: 0.6),
         ),
@@ -1150,7 +1150,7 @@ class _EventCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             SizedBox(
-              height: 185,
+              height: 172,
               width: double.infinity,
               child: Stack(
                 fit: StackFit.expand,
@@ -1433,15 +1433,15 @@ class _QuickActionCard extends StatelessWidget {
 
     return Material(
       color: theme.colorScheme.surface,
-      borderRadius: BorderRadius.circular(20),
+      borderRadius: BorderRadius.circular(24),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(24),
         child: Container(
-          constraints: const BoxConstraints(minHeight: 145),
-          padding: const EdgeInsets.all(16),
+          constraints: const BoxConstraints(minHeight: 136),
+          padding: const EdgeInsets.all(17),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(24),
             border: Border.all(color: theme.colorScheme.outlineVariant),
           ),
           child: Column(
