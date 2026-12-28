@@ -436,7 +436,7 @@ class _EditEventScreenState extends State<EditEventScreen> {
                   ),
                   DropdownMenuItem(
                     value: EventVisibility.private,
-                    child: Text('Private — host and registered attendees'),
+                    child: Text('Private — host and event staff only'),
                   ),
                 ],
                 onChanged: (value) {
