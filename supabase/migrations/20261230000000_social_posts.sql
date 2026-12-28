@@ -74,7 +74,7 @@ using (bucket_id = 'post-media' and (
   or exists (
     select 1 from public.posts p
     where p.media_path = name and (
-      p.visibility = 'public' or exists (
+      (p.visibility = 'public' and coalesce((select pr.is_private from public.profiles pr where pr.user_id = p.user_id), false) = false) or exists (
         select 1 from public.follows f
         where f.follower_id = public.app_user_id() and f.following_id = p.user_id
       )
