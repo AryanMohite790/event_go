@@ -351,6 +351,8 @@ grant execute on function public.community_role_for(text, text) to authenticated
 grant execute on function public.can_scan_tickets(text) to authenticated;
 grant execute on function public.can_view_event_analytics(text) to authenticated;
 grant execute on function public.can_manage_event_registrations(text) to authenticated;
+grant execute on function public.check_in_ticket(text, text) to authenticated;
+grant execute on function public.register_for_event(text, text, text, text) to authenticated;
 
 -- Community home screens receive event publication and update changes live.
 do $events_realtime$
