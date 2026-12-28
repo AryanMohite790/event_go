@@ -145,6 +145,36 @@ as $$
     )
 $$;
 
+-- Respect event visibility in the database, not only in discovery UI.
+-- Public events are discoverable by signed-in users; community events are
+-- visible only to members; private events remain host/staff/registered-only.
+alter table public.events
+  add column if not exists visibility text not null default 'public';
+
+drop policy if exists events_select on public.events;
+create policy events_select on public.events
+  for select to authenticated
+  using (
+    host_user_id = public.app_user_id()
+    or public.is_event_staff(event_id)
+    or public.has_registration(event_id)
+    or (
+      status = 'published'
+      and (
+        visibility = 'public'
+        or (
+          visibility = 'community'
+          and community_id is not null
+          and exists (
+            select 1 from public.community_members m
+            where m.community_id = events.community_id
+              and m.user_id = public.app_user_id()
+          )
+        )
+      )
+    )
+  );
+
 -- A scanner does not need attendee PII. Only owners and users explicitly
 -- allowed to manage registrations or view analytics can read event rosters.
 drop policy if exists registrations_select on public.registrations;
