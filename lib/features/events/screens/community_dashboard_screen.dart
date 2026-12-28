@@ -395,11 +395,11 @@ class _CommunityDashboardScreenState extends State<CommunityDashboardScreen> {
   Widget _buildCoverImage(CommunityModel community) {
     if (community.coverImageUrl.isEmpty) {
       return Container(
-        height: 155,
+        height: 165,
         width: double.infinity,
         decoration: BoxDecoration(
           color: Theme.of(context).colorScheme.primaryContainer,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(18)),
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
         ),
         child: Icon(
           Icons.groups_rounded,
@@ -410,15 +410,15 @@ class _CommunityDashboardScreenState extends State<CommunityDashboardScreen> {
     }
 
     return ClipRRect(
-      borderRadius: const BorderRadius.vertical(top: Radius.circular(18)),
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
       child: Image.network(
         community.coverImageUrl,
-        height: 155,
+        height: 165,
         width: double.infinity,
         fit: BoxFit.cover,
         errorBuilder: (context, error, stackTrace) {
           return Container(
-            height: 155,
+            height: 165,
             width: double.infinity,
             color: Theme.of(context).colorScheme.primaryContainer,
             child: Icon(
@@ -579,7 +579,7 @@ class _CommunityDashboardScreenState extends State<CommunityDashboardScreen> {
       margin: const EdgeInsets.only(bottom: 18),
       elevation: 1,
       clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
