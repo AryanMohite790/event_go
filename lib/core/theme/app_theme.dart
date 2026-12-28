@@ -5,9 +5,9 @@ import 'app_colors.dart';
 class AppTheme {
   AppTheme._();
 
-  static const double smallRadius = 10;
-  static const double mediumRadius = 16;
-  static const double largeRadius = 22;
+  static const double smallRadius = 12;
+  static const double mediumRadius = 18;
+  static const double largeRadius = 26;
 
   // SHARED INPUT DECORATION
   static InputDecorationTheme _inputTheme({
@@ -154,7 +154,7 @@ class AppTheme {
         backgroundColor: AppColors.lightSurface,
         indicatorColor: AppColors.lightIndigo,
         elevation: 0,
-        height: 70,
+        height: 76,
         labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
         iconTheme: WidgetStateProperty.resolveWith((states) {
           return IconThemeData(
