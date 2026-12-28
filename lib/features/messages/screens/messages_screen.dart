@@ -142,7 +142,8 @@ class _MessagesScreenState extends State<MessagesScreen> {
         _supabase.from('messages')
             .select('conversation_id, content, created_at')
             .inFilter('conversation_id', conversationIds)
-            .order('created_at', ascending: false),
+            .order('created_at', ascending: false)
+            .limit(1000),
       ]);
 
       final profiles = <String, Map<String, dynamic>>{
