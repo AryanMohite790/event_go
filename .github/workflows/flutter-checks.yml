@@ -1,0 +1,37 @@
+name: Event.Go Flutter checks
+
+on:
+  push:
+    branches: [fix/eventgo-reliability]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  analyze-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.1'
+          channel: stable
+          cache: true
+      - name: Install dependencies
+        run: flutter pub get
+      - name: Check formatting of changed Dart files
+        run: >-
+          dart format --output=none --set-exit-if-changed
+          lib/features/registration/screens/qr_scanner_screen.dart
+          lib/features/registration/utils/ticket_qr_parser.dart
+          lib/features/roles/services/role_management_service.dart
+          lib/features/events/screens/event_details_screen.dart
+          test/ticket_qr_parser_test.dart
+      - name: Analyze Dart code
+        run: flutter analyze
+      - name: Run isolated unit tests
+        run: flutter test test/row_mapper_test.dart test/ticket_qr_parser_test.dart
