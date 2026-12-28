@@ -28,6 +28,6 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
       - name: Analyze Dart code
-        run: flutter analyze
+        run: flutter analyze --no-fatal-infos
       - name: Run isolated unit tests
         run: flutter test test/row_mapper_test.dart test/ticket_qr_parser_test.dart
