@@ -128,6 +128,20 @@ class EventService {
     );
   }
 
+  // GET EVENTS FOR MULTIPLE COMMUNITIES IN ONE REQUEST
+  Future<List<EventModel>> getEventsByCommunities(List<String> communityIds) {
+    final ids = communityIds.where((id) => id.trim().isNotEmpty).toSet().toList();
+    if (ids.isEmpty) return Future.value([]);
+
+    return _list(
+      _db
+          .from(_table)
+          .select()
+          .inFilter('community_id', ids)
+          .order('start_date', ascending: true),
+    );
+  }
+
   // GET PUBLISHED EVENTS
   Future<List<EventModel>> getPublishedEvents() {
     return _list(
