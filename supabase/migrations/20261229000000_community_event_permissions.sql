@@ -170,6 +170,20 @@ grant execute on function public.can_scan_tickets(text) to authenticated;
 grant execute on function public.can_view_event_analytics(text) to authenticated;
 grant execute on function public.can_manage_event_registrations(text) to authenticated;
 
+-- Registration/check-in changes refresh organizer attendance screens live.
+do $
+begin
+  if exists (select 1 from pg_publication where pubname = 'supabase_realtime')
+     and not exists (
+       select 1 from pg_publication_tables
+       where pubname = 'supabase_realtime' and schemaname = 'public'
+         and tablename = 'registrations'
+     ) then
+    alter publication supabase_realtime add table public.registrations;
+  end if;
+end
+$;
+
 -- Keep community membership and role changes live in Flutter clients.
 do $$
 begin
