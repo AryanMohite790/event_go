@@ -164,40 +164,32 @@ class _EventsDashboardScreenState extends State<EventsDashboardScreen>
         final memberCommunities = await CommunityService.instance
             .getCommunitiesByMember(evgId);
 
-        for (final community in memberCommunities) {
-          final communityEvents = await EventService.instance
-              .getEventsByCommunity(community.communityId);
-
-          for (final event in communityEvents) {
-            if (event.status == EventStatus.published) {
-              joinedEvents.add(event);
-            }
-          }
-        }
+        final communityEvents = await EventService.instance
+            .getEventsByCommunities(
+              memberCommunities.map((community) => community.communityId).toList(),
+            );
+        joinedEvents.addAll(
+          communityEvents.where((event) => event.status == EventStatus.published),
+        );
       }
 
       joinedEvents.sort((a, b) => a.startDate.compareTo(b.startDate));
 
       final allEvents = <EventModel>{...exploreEvents, ...joinedEvents};
 
-      final Map<String, String> communityNames = {};
-
-      for (final event in allEvents) {
-        final communityId = event.communityId;
-
-        if (communityId == null ||
-            communityId.isEmpty ||
-            communityNames.containsKey(communityId)) {
-          continue;
-        }
-
-        final community = await CommunityService.instance.getCommunityById(
-          communityId,
-        );
-
-        communityNames[communityId] =
-            community?.name ?? 'Community unavailable';
-      }
+      final communityIds = allEvents
+          .map((event) => event.communityId)
+          .whereType<String>()
+          .where((id) => id.isNotEmpty)
+          .toSet()
+          .toList();
+      final communities = await CommunityService.instance.getCommunitiesByIds(
+        communityIds,
+      );
+      final communityNames = {
+        for (final community in communities)
+          community.communityId: community.name,
+      };
 
       if (!mounted || generation != _loadGeneration) return;
 
