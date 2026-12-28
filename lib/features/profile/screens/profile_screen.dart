@@ -14,6 +14,7 @@ import 'connections_screen.dart';
 import 'edit_profile_screen.dart';
 import 'help_support_screen.dart';
 import 'privacy_security_screen.dart';
+import '../../posts/screens/posts_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   final String name;
@@ -141,6 +142,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
     if (!mounted) return;
 
     await _refreshConnectionCounts();
+  }
+
+  // OPEN MY POSTS
+  void _openMyPosts() {
+    if (userId.isEmpty) {
+      _showMessage('Unable to identify your account. Please try again.');
+      return;
+    }
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => PostsScreen(currentEvgId: userId)),
+    );
   }
 
   // OPEN MY CERTIFICATES
@@ -649,6 +662,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   _buildPersonalInfoCard(colors),
 
                   // MY CERTIFICATES
+                  const SizedBox(height: 26),
+                  _sectionTitle('YOUR POSTS'),
+                  const SizedBox(height: 10),
+                  _buildSettingsCard(
+                    colors,
+                    items: [
+                      _SettingItem(
+                        icon: Icons.grid_on_outlined,
+                        title: 'My Posts',
+                        subtitle: 'Publish photos, share moments and connect',
+                        onTap: _openMyPosts,
+                      ),
+                    ],
+                  ),
+
                   const SizedBox(height: 26),
                   _sectionTitle('ACHIEVEMENTS'),
                   const SizedBox(height: 10),
