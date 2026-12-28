@@ -31,6 +31,7 @@ class _EditEventScreenState extends State<EditEventScreen> {
   late final TextEditingController _capacityController;
 
   late String _category;
+  late EventVisibility _visibility;
   late DateTime _startDate;
   late DateTime _endDate;
 
@@ -62,6 +63,7 @@ class _EditEventScreenState extends State<EditEventScreen> {
     );
 
     _category = event.category;
+    _visibility = event.visibility;
 
     if (!_categories.contains(_category)) {
       _categories.add(_category);
@@ -294,6 +296,7 @@ class _EditEventScreenState extends State<EditEventScreen> {
         startDate: _startDate,
         endDate: _endDate,
         capacity: capacity,
+        visibility: _visibility,
         imageUrl: uploadedImageUrl ?? widget.event.imageUrl,
         clearImage: _removeImage,
       );
@@ -403,6 +406,33 @@ class _EditEventScreenState extends State<EditEventScreen> {
                 },
               ),
 
+              const SizedBox(height: 18),
+
+              _label('Who can see this event?'),
+              DropdownButtonFormField<EventVisibility>(
+                initialValue: _visibility,
+                decoration: _decoration(
+                  'Event visibility',
+                  Icons.visibility_outlined,
+                ),
+                items: const [
+                  DropdownMenuItem(
+                    value: EventVisibility.public,
+                    child: Text('Public — everyone can discover it'),
+                  ),
+                  DropdownMenuItem(
+                    value: EventVisibility.community,
+                    child: Text('Community — members only'),
+                  ),
+                  DropdownMenuItem(
+                    value: EventVisibility.private,
+                    child: Text('Private — host and registered attendees'),
+                  ),
+                ],
+                onChanged: (value) {
+                  if (value != null) setState(() => _visibility = value);
+                },
+              ),
               const SizedBox(height: 18),
 
               _label('Venue'),
