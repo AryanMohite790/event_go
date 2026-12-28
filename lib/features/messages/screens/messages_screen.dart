@@ -271,10 +271,15 @@ class _MessagesScreenState extends State<MessagesScreen> {
       } else {
         conversationId = _newId('CONV');
 
+        // The database constraint requires user_one_id to be
+        // alphabetically smaller than user_two_id. Always normalize
+        // the pair so either participant can start the conversation.
+        final participants = [_currentUserId, otherUserId]..sort();
+
         await _supabase.from('conversations').insert({
           'conversation_id': conversationId,
-          'user_one_id': _currentUserId,
-          'user_two_id': otherUserId,
+          'user_one_id': participants[0],
+          'user_two_id': participants[1],
         });
       }
 
