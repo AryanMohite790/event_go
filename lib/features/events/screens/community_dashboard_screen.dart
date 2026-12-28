@@ -577,7 +577,7 @@ class _CommunityDashboardScreenState extends State<CommunityDashboardScreen> {
 
     return Card(
       margin: const EdgeInsets.only(bottom: 18),
-      elevation: 1,
+      elevation: 0,
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
       child: Column(
@@ -594,9 +594,10 @@ class _CommunityDashboardScreenState extends State<CommunityDashboardScreen> {
                     Expanded(
                       child: Text(
                         community.name,
-                        style: const TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.w800,
                         ),
                       ),
                     ),
@@ -622,12 +623,48 @@ class _CommunityDashboardScreenState extends State<CommunityDashboardScreen> {
                     ],
                   ],
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  community.category,
-                  style: TextStyle(color: Colors.grey.shade600),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 11,
+                        vertical: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Theme.of(context).colorScheme.primaryContainer,
+                        borderRadius: BorderRadius.circular(30),
+                      ),
+                      child: Text(
+                        community.category,
+                        style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                          color: Theme.of(context).colorScheme.onPrimaryContainer,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 11,
+                        vertical: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                        borderRadius: BorderRadius.circular(30),
+                      ),
+                      child: Text(
+                        community.isPublic ? 'Open to everyone' : 'Approval required',
+                        style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 14),
                 Row(
                   children: [
                     Icon(
