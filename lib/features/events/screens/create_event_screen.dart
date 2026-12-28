@@ -613,6 +613,7 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
 
               _label('Who can see this event?'),
               DropdownButtonFormField<EventVisibility>(
+                isExpanded: true,
                 initialValue: _visibility,
                 decoration: _decoration(
                   'Event visibility',
@@ -629,7 +630,7 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
                   ),
                   DropdownMenuItem(
                     value: EventVisibility.private,
-                    child: Text('Private — host and event staff only'),
+                    child: Text('Private — host, staff and registered attendees'),
                   ),
                 ],
                 onChanged: (value) {
@@ -642,7 +643,7 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
                     ? 'Your event can appear in public event discovery.'
                     : _visibility == EventVisibility.community
                     ? 'Only members of the selected community can view this event.'
-                    : 'The event stays private and only the host or assigned event staff can register attendees.',
+                    : 'Only the host, assigned staff and already registered attendees can view it. New registrations are blocked while private.',
                 style: TextStyle(color: colorScheme.onSurfaceVariant, fontSize: 12),
               ),
               const SizedBox(height: 18),
