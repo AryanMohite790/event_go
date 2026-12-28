@@ -29,13 +29,5 @@ jobs:
         run: flutter pub get
       - name: Analyze Dart code
         run: flutter analyze --no-fatal-infos
-      - name: Run isolated unit tests
-        run: flutter test test/row_mapper_test.dart test/ticket_qr_parser_test.dart
-      - name: Build release APK
-        run: flutter build apk --release
-      - name: Upload release APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: eventgo-release-apk
-          path: build/app/outputs/flutter-apk/app-release.apk
-          retention-days: 7
+      - name: Run all automated tests
+        run: flutter test
