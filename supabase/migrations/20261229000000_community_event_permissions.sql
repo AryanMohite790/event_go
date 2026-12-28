@@ -16,14 +16,14 @@ language sql
 stable
 security definer
 set search_path = public
-as $
+as $eventgo_host$
   select exists (
     select 1
     from public.events e
     where e.event_id = p_event_id
       and e.host_user_id = public.app_user_id()
   );
-$;
+$eventgo_host$;
 
 -- Community roles grant scoped access to events owned by that community.
 -- Owners/admins/sub-admins can view analytics and manage registrations;
