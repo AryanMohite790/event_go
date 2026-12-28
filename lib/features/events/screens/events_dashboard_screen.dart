@@ -31,6 +31,7 @@ class _EventsDashboardScreenState extends State<EventsDashboardScreen>
   Map<String, String> _communityNames = {};
 
   bool _isLoading = true;
+  bool _hasOwnedEvents = false;
   bool _isCancelling = false;
   String? _errorMessage;
 
@@ -131,6 +132,7 @@ class _EventsDashboardScreenState extends State<EventsDashboardScreen>
       setState(() {
         _exploreEvents = exploreEvents;
         _joinedEvents = joinedEvents;
+        _hasOwnedEvents = results[0].isNotEmpty;
         _communityNames = communityNames;
         _isLoading = false;
       });
@@ -694,11 +696,12 @@ class _EventsDashboardScreenState extends State<EventsDashboardScreen>
             tooltip: 'Verify Certificate',
             icon: const Icon(Icons.qr_code_scanner),
           ),
-          IconButton(
-            onPressed: _openAnalytics,
-            tooltip: 'Overall Analytics',
-            icon: const Icon(Icons.analytics_outlined),
-          ),
+          if (_hasOwnedEvents)
+            IconButton(
+              onPressed: _openAnalytics,
+              tooltip: 'Overall Analytics',
+              icon: const Icon(Icons.analytics_outlined),
+            ),
         ],
 
         bottom: TabBar(
