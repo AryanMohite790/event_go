@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../models/registration_model.dart';
 import '../services/registration_service.dart';
@@ -21,6 +24,9 @@ class _AttendanceDashboardScreenState extends State<AttendanceDashboardScreen> {
 
   bool _isLoading = true;
   String? _errorMessage;
+  RealtimeChannel? _attendanceChannel;
+  Timer? _refreshDebounce;
+  int _loadGeneration = 0;
 
   int get _total => _registrations.length;
 
@@ -34,9 +40,48 @@ class _AttendanceDashboardScreenState extends State<AttendanceDashboardScreen> {
   void initState() {
     super.initState();
     _loadAttendance();
+    _subscribeToAttendanceChanges();
+  }
+
+  @override
+  void dispose() {
+    _refreshDebounce?.cancel();
+    final channel = _attendanceChannel;
+    if (channel != null) {
+      unawaited(
+        Supabase.instance.client.removeChannel(channel).then<void>((_) {}),
+      );
+    }
+    super.dispose();
+  }
+
+  void _subscribeToAttendanceChanges() {
+    _attendanceChannel = Supabase.instance.client
+        .channel('attendance-${widget.eventId}')
+        .onPostgresChanges(
+          event: PostgresChangeEvent.all,
+          schema: 'public',
+          table: 'registrations',
+          filter: PostgresChangeFilter(
+            type: PostgresChangeFilterType.eq,
+            column: 'event_id',
+            value: widget.eventId,
+          ),
+          callback: (_) => _queueAttendanceRefresh(),
+        )
+        .subscribe();
+  }
+
+  void _queueAttendanceRefresh() {
+    _refreshDebounce?.cancel();
+    _refreshDebounce = Timer(const Duration(milliseconds: 350), () {
+      if (mounted) _loadAttendance();
+    });
   }
 
   Future<void> _loadAttendance() async {
+    final generation = ++_loadGeneration;
+    if (!mounted) return;
     setState(() {
       _isLoading = true;
       _errorMessage = null;
@@ -48,7 +93,7 @@ class _AttendanceDashboardScreenState extends State<AttendanceDashboardScreen> {
       final registrations = await RegistrationService.instance
           .getRegistrationsByEvent(widget.eventId);
 
-      if (!mounted) return;
+      if (!mounted || generation != _loadGeneration) return;
 
       setState(() {
         _event = event;
@@ -56,7 +101,7 @@ class _AttendanceDashboardScreenState extends State<AttendanceDashboardScreen> {
         _isLoading = false;
       });
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || generation != _loadGeneration) return;
 
       setState(() {
         _isLoading = false;
