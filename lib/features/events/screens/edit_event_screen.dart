@@ -420,6 +420,7 @@ class _EditEventScreenState extends State<EditEventScreen> {
 
               _label('Who can see this event?'),
               DropdownButtonFormField<EventVisibility>(
+                isExpanded: true,
                 initialValue: _visibility,
                 decoration: _decoration(
                   'Event visibility',
@@ -436,7 +437,7 @@ class _EditEventScreenState extends State<EditEventScreen> {
                   ),
                   DropdownMenuItem(
                     value: EventVisibility.private,
-                    child: Text('Private — host and event staff only'),
+                    child: Text('Private — host, staff and registered attendees'),
                   ),
                 ],
                 onChanged: (value) {
