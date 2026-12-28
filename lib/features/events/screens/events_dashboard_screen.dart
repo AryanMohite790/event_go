@@ -151,13 +151,10 @@ class _EventsDashboardScreenState extends State<EventsDashboardScreen>
             .map((registration) => registration.eventId)
             .toSet();
 
-        for (final eventId in eventIds) {
-          final event = await EventService.instance.getEventById(eventId);
-
-          if (event != null) {
-            joinedEvents.add(event);
-          }
-        }
+        final registeredEvents = await EventService.instance.getEventsByIds(
+          eventIds.toList(),
+        );
+        joinedEvents.addAll(registeredEvents);
 
         // Community members should also see events published by
         // communities they have joined, even before registering.
