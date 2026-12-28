@@ -102,6 +102,22 @@ class _EventsDashboardScreenState extends State<EventsDashboardScreen>
             joinedEvents.add(event);
           }
         }
+
+        // Community members should also see events published by
+        // communities they have joined, even before registering.
+        final memberCommunities = await CommunityService.instance
+            .getCommunitiesByMember(evgId);
+
+        for (final community in memberCommunities) {
+          final communityEvents = await EventService.instance
+              .getEventsByCommunity(community.communityId);
+
+          for (final event in communityEvents) {
+            if (event.status == EventStatus.published) {
+              joinedEvents.add(event);
+            }
+          }
+        }
       }
 
       joinedEvents.sort((a, b) => a.startDate.compareTo(b.startDate));
