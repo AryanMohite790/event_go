@@ -128,6 +128,15 @@ class EventService {
     );
   }
 
+  Future<List<EventModel>> getEventsByIds(List<String> eventIds) {
+    final ids = eventIds.where((id) => id.trim().isNotEmpty).toSet().toList();
+    if (ids.isEmpty) return Future.value([]);
+
+    return _list(
+      _db.from(_table).select().inFilter('event_id', ids),
+    );
+  }
+
   // GET EVENTS FOR MULTIPLE COMMUNITIES IN ONE REQUEST
   Future<List<EventModel>> getEventsByCommunities(List<String> communityIds) {
     final ids = communityIds.where((id) => id.trim().isNotEmpty).toSet().toList();
