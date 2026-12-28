@@ -108,7 +108,7 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
 
       if (event.status == EventStatus.published && !isHost) {
         try {
-          final access = await Future.wait([
+          final access = await Future.wait<bool>([
             RoleManagementService.instance.canScanTickets(
               eventId: event.eventId,
             ),
