@@ -18,7 +18,6 @@ class CommunityService {
   static const _requests = 'community_join_requests';
   static const _roles = 'community_member_roles';
   static const _invitations = 'community_invitations';
-  static const _profiles = 'profiles';
   static const _imageBucket = 'event-images';
 
   static const _withMembers = '*, community_members(user_id)';
