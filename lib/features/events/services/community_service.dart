@@ -365,6 +365,28 @@ class CommunityService {
     );
   }
 
+  /// Loads join-request statuses for several communities in one query.
+  /// This avoids an N+1 request pattern on the community discovery screen.
+  Future<Map<String, String>> getMyJoinRequestStatuses({
+    required List<String> communityIds,
+    required String userId,
+  }) async {
+    if (!_isCurrentUser(userId) || communityIds.isEmpty) return {};
+
+    final rows = await SupabaseService.guard(
+      () => _db
+          .from(_requests)
+          .select('community_id, status')
+          .eq('user_id', userId)
+          .inFilter('community_id', communityIds),
+    );
+
+    return {
+      for (final row in rows)
+        row['community_id'] as String: row['status'] as String,
+    };
+  }
+
   Future<String?> getMyJoinRequestStatus({
     required String communityId,
     required String userId,
