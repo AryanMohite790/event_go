@@ -5,8 +5,10 @@ import 'package:eventgo_2/main.dart';
 void main() {
   testWidgets('Event.Go brand background renders', (WidgetTester tester) async {
     await tester.pumpWidget(
-      const EventGoBrandBackground(
-        child: Center(child: Text('Event.Go test')),
+      const MaterialApp(
+        home: EventGoBrandBackground(
+          child: Center(child: Text('Event.Go test')),
+        ),
       ),
     );
 
