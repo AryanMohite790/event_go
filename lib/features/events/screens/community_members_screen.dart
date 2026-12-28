@@ -345,7 +345,7 @@ class _CommunityMembersScreenState extends State<CommunityMembersScreen> {
 
     return CircleAvatar(
       radius: 23,
-      backgroundColor: const Color(0xFFE0E7FF),
+      backgroundColor: Theme.of(context).colorScheme.primaryContainer,
       backgroundImage: imagePath.startsWith('http')
           ? NetworkImage(imagePath)
           : null,
@@ -354,7 +354,7 @@ class _CommunityMembersScreenState extends State<CommunityMembersScreen> {
           : Text(
               name.isNotEmpty ? name[0].toUpperCase() : '?',
               style: const TextStyle(
-                color: Color(0xFF4F46E5),
+                color: Theme.of(context).colorScheme.primary,
                 fontWeight: FontWeight.bold,
               ),
             ),
