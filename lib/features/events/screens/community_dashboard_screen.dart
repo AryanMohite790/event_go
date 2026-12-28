@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../models/community_model.dart';
 import '../services/community_service.dart';
@@ -21,6 +24,11 @@ class _CommunityDashboardScreenState extends State<CommunityDashboardScreen> {
   List<CommunityModel> _communities = [];
 
   final Map<String, String?> _requestStatuses = {};
+  final TextEditingController _searchController = TextEditingController();
+  RealtimeChannel? _communityChannel;
+  Timer? _refreshDebounce;
+  int _loadGeneration = 0;
+  String _selectedFilter = 'All';
 
   bool _isLoading = true;
   bool _isJoining = false;
@@ -32,6 +40,68 @@ class _CommunityDashboardScreenState extends State<CommunityDashboardScreen> {
   void initState() {
     super.initState();
     _loadCommunities();
+    _subscribeToCommunityChanges();
+  }
+
+  @override
+  void dispose() {
+    _refreshDebounce?.cancel();
+    _searchController.dispose();
+    final channel = _communityChannel;
+    if (channel != null) {
+      unawaited(Supabase.instance.client.removeChannel(channel));
+    }
+    super.dispose();
+  }
+
+  void _subscribeToCommunityChanges() {
+    final client = Supabase.instance.client;
+    _communityChannel = client
+        .channel('community-dashboard-${widget.currentUserId}')
+        .onPostgresChanges(
+          event: PostgresChangeEvent.all,
+          schema: 'public',
+          table: 'communities',
+          callback: (_) => _queueCommunityRefresh(),
+        )
+        .onPostgresChanges(
+          event: PostgresChangeEvent.all,
+          schema: 'public',
+          table: 'community_members',
+          callback: (_) => _queueCommunityRefresh(),
+        )
+        .onPostgresChanges(
+          event: PostgresChangeEvent.all,
+          schema: 'public',
+          table: 'community_member_roles',
+          callback: (_) => _queueCommunityRefresh(),
+        )
+        .subscribe();
+  }
+
+  void _queueCommunityRefresh() {
+    _refreshDebounce?.cancel();
+    _refreshDebounce = Timer(const Duration(milliseconds: 450), () {
+      if (mounted) _loadCommunities();
+    });
+  }
+
+  List<CommunityModel> get _visibleCommunities {
+    final query = _searchController.text.trim().toLowerCase();
+    return _communities.where((community) {
+      final isMember = _isMember(community);
+      final matchesFilter = switch (_selectedFilter) {
+        'Joined' => isMember,
+        'Created' => community.creatorUserId == widget.currentUserId,
+        'Discover' => !isMember,
+        _ => true,
+      };
+      final matchesSearch = query.isEmpty ||
+          community.name.toLowerCase().contains(query) ||
+          community.category.toLowerCase().contains(query) ||
+          community.description.toLowerCase().contains(query);
+      return matchesFilter && matchesSearch;
+    }).toList();
   }
 
   bool _isMember(CommunityModel community) {
@@ -47,6 +117,7 @@ class _CommunityDashboardScreenState extends State<CommunityDashboardScreen> {
 
   // LOAD COMMUNITIES
   Future<void> _loadCommunities() async {
+    final generation = ++_loadGeneration;
     if (mounted) {
       setState(() {
         _isLoading = true;
@@ -56,26 +127,16 @@ class _CommunityDashboardScreenState extends State<CommunityDashboardScreen> {
 
     try {
       final communities = await CommunityService.instance.getAllCommunities();
+      final privateCommunityIds = communities
+          .where((community) => !community.isPublic && !_isMember(community))
+          .map((community) => community.communityId)
+          .toList();
+      final statuses = await CommunityService.instance.getMyJoinRequestStatuses(
+        communityIds: privateCommunityIds,
+        userId: widget.currentUserId,
+      );
 
-      final Map<String, String?> statuses = {};
-
-      for (final community in communities) {
-        final isMember = _isMember(community);
-
-        if (!community.isPublic && !isMember) {
-          try {
-            statuses[community.communityId] = await CommunityService.instance
-                .getMyJoinRequestStatus(
-                  communityId: community.communityId,
-                  userId: widget.currentUserId,
-                );
-          } catch (_) {
-            statuses[community.communityId] = null;
-          }
-        }
-      }
-
-      if (!mounted) return;
+      if (!mounted || generation != _loadGeneration) return;
 
       setState(() {
         _communities = communities;
@@ -85,7 +146,7 @@ class _CommunityDashboardScreenState extends State<CommunityDashboardScreen> {
         _isLoading = false;
       });
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || generation != _loadGeneration) return;
 
       setState(() {
         _isLoading = false;
@@ -410,6 +471,51 @@ class _CommunityDashboardScreenState extends State<CommunityDashboardScreen> {
     );
   }
 
+  Widget _buildCommunityFilters() {
+    const filters = ['All', 'Joined', 'Created', 'Discover'];
+    return Wrap(
+      spacing: 8,
+      runSpacing: 6,
+      children: filters.map((filter) {
+        return ChoiceChip(
+          label: Text(filter),
+          selected: _selectedFilter == filter,
+          onSelected: (_) => setState(() => _selectedFilter = filter),
+          selectedColor: Theme.of(context).colorScheme.primaryContainer,
+          labelStyle: TextStyle(
+            color: _selectedFilter == filter
+                ? Theme.of(context).colorScheme.onPrimaryContainer
+                : Theme.of(context).colorScheme.onSurfaceVariant,
+            fontWeight: FontWeight.w600,
+          ),
+        );
+      }).toList(),
+    );
+  }
+
+  Widget _buildNoResults() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 48, horizontal: 24),
+      child: Column(
+        children: [
+          Icon(Icons.search_off_rounded, size: 48,
+              color: Theme.of(context).colorScheme.onSurfaceVariant),
+          const SizedBox(height: 12),
+          const Text('No communities match your search',
+              style: TextStyle(fontWeight: FontWeight.w700)),
+          const SizedBox(height: 6),
+          TextButton(
+            onPressed: () {
+              _searchController.clear();
+              setState(() => _selectedFilter = 'All');
+            },
+            child: const Text('Clear filters'),
+          ),
+        ],
+      ),
+    );
+  }
+
   // EMPTY STATE
   Widget _buildEmptyState() {
     return ListView(
@@ -617,23 +723,85 @@ class _CommunityDashboardScreenState extends State<CommunityDashboardScreen> {
       ),
       body: RefreshIndicator(
         onRefresh: _loadCommunities,
-        child: _isLoading
+        child: _isLoading && _communities.isEmpty
             ? ListView(
                 children: const [
                   SizedBox(height: 250),
                   Center(child: CircularProgressIndicator()),
                 ],
               )
-            : _errorMessage != null
+            : _errorMessage != null && _communities.isEmpty
             ? _buildErrorState()
             : _communities.isEmpty
             ? _buildEmptyState()
-            : ListView.builder(
-                padding: const EdgeInsets.all(16),
-                itemCount: _communities.length,
-                itemBuilder: (context, index) {
-                  return _buildCommunityCard(_communities[index]);
-                },
+            : ListView(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 100),
+                children: [
+                  Text(
+                    'Find your people',
+                    style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 5),
+                  Text(
+                    'Discover communities, stay updated and manage the ones you belong to.',
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+                  TextField(
+                    controller: _searchController,
+                    onChanged: (_) => setState(() {}),
+                    textInputAction: TextInputAction.search,
+                    decoration: InputDecoration(
+                      hintText: 'Search by name, category or topic',
+                      prefixIcon: const Icon(Icons.search_rounded),
+                      suffixIcon: _searchController.text.isEmpty
+                          ? null
+                          : IconButton(
+                              tooltip: 'Clear search',
+                              onPressed: () {
+                                _searchController.clear();
+                                setState(() {});
+                              },
+                              icon: const Icon(Icons.close_rounded),
+                            ),
+                      filled: true,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(16),
+                        borderSide: BorderSide.none,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  _buildCommunityFilters(),
+                  const SizedBox(height: 18),
+                  if (_isLoading) const LinearProgressIndicator(),
+                  Row(
+                    children: [
+                      Text(
+                        _selectedFilter == 'All'
+                            ? 'Communities'
+                            : '$_selectedFilter communities',
+                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const Spacer(),
+                      Text(
+                        '${_visibleCommunities.length} found',
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  if (_visibleCommunities.isEmpty)
+                    _buildNoResults()
+                  else
+                    ..._visibleCommunities.map(_buildCommunityCard),
+                ],
               ),
       ),
     );
