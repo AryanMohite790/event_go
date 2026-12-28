@@ -33,6 +33,7 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
   bool _isLoading = true;
   bool _isDeleting = false;
   bool _canScanTickets = false;
+  bool _canViewAnalytics = false;
   bool _hasActiveRegistration = false;
 
   @override
@@ -45,6 +46,7 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
     setState(() {
       _isLoading = true;
       _canScanTickets = false;
+      _canViewAnalytics = false;
       _hasActiveRegistration = false;
     });
 
@@ -58,6 +60,7 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
           _event = null;
           _isLoading = false;
           _canScanTickets = false;
+          _canViewAnalytics = false;
         });
         return;
       }
@@ -101,18 +104,23 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
       }
 
       bool canScan = isHost;
+      bool canViewAnalytics = isHost;
 
-      if (!isHost && event.status == EventStatus.published) {
+      if (event.status == EventStatus.published && !isHost) {
         try {
-          final permissions = await RoleManagementService.instance
-              .getPermissions(
-                eventId: event.eventId,
-                userId: widget.currentUserId,
-              );
-
-          canScan = permissions?.scanTickets ?? false;
+          final access = await Future.wait([
+            RoleManagementService.instance.canScanTickets(
+              eventId: event.eventId,
+            ),
+            RoleManagementService.instance.canViewAnalytics(
+              eventId: event.eventId,
+            ),
+          ]);
+          canScan = access[0];
+          canViewAnalytics = access[1];
         } catch (_) {
           canScan = false;
+          canViewAnalytics = false;
         }
       }
 
@@ -120,6 +128,7 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
 
       setState(() {
         _canScanTickets = canScan;
+        _canViewAnalytics = canViewAnalytics;
         _hasActiveRegistration = hasActiveRegistration;
         _isLoading = false;
       });
@@ -130,6 +139,7 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
         _event = null;
         _communityName = 'Community unavailable';
         _canScanTickets = false;
+        _canViewAnalytics = false;
         _isLoading = false;
       });
 
@@ -487,7 +497,7 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
                   ),
                 ],
 
-                if (isHost && isPublished) ...[
+                if ((isHost || _canViewAnalytics) && isPublished) ...[
                   const SizedBox(height: 12),
                   SizedBox(
                     width: double.infinity,
@@ -496,7 +506,7 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
                       onPressed: _openAttendanceDashboard,
                       icon: const Icon(Icons.analytics_outlined),
                       label: const Text(
-                        'Attendance Dashboard',
+                        'Attendance & Analytics',
                         style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
