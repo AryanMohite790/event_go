@@ -35,6 +35,7 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
   String? _selectedCommunityId;
 
   String _category = 'Education';
+  EventVisibility _visibility = EventVisibility.public;
 
   DateTime? _startDate;
   DateTime? _endDate;
@@ -212,6 +213,15 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
       return;
     }
 
+    if (_visibility == EventVisibility.community && _selectedCommunityId == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Select a community for a community-only event.'),
+        ),
+      );
+      return;
+    }
+
     if (_endDate!.isBefore(_startDate!)) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('End date cannot be before start date.')),
@@ -235,6 +245,7 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
         startDate: _startDate!,
         endDate: _endDate!,
         capacity: int.parse(_capacityController.text.trim()),
+        visibility: _visibility,
         latitude: _latitude,
         longitude: _longitude,
       );
@@ -599,6 +610,42 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
               ),
 
               const SizedBox(height: 22),
+
+              _label('Who can see this event?'),
+              DropdownButtonFormField<EventVisibility>(
+                initialValue: _visibility,
+                decoration: _decoration(
+                  'Event visibility',
+                  Icons.visibility_outlined,
+                ),
+                items: const [
+                  DropdownMenuItem(
+                    value: EventVisibility.public,
+                    child: Text('Public — everyone can discover it'),
+                  ),
+                  DropdownMenuItem(
+                    value: EventVisibility.community,
+                    child: Text('Community — members only'),
+                  ),
+                  DropdownMenuItem(
+                    value: EventVisibility.private,
+                    child: Text('Private — host and registered attendees'),
+                  ),
+                ],
+                onChanged: (value) {
+                  if (value != null) setState(() => _visibility = value);
+                },
+              ),
+              const SizedBox(height: 8),
+              Text(
+                _visibility == EventVisibility.public
+                    ? 'Your event can appear in public event discovery.'
+                    : _visibility == EventVisibility.community
+                    ? 'Only members of the selected community can view this event.'
+                    : 'The event stays private and is visible to its host, staff and registered attendees.',
+                style: TextStyle(color: colorScheme.onSurfaceVariant, fontSize: 12),
+              ),
+              const SizedBox(height: 18),
 
               _label('Start Date'),
               _dateButton(_formatDate(_startDate), () => _selectDate(true)),
