@@ -206,6 +206,27 @@ begin
 end
 $;
 
+-- Independent events are supported by the Flutter event creator.
+alter table public.events alter column community_id drop not null;
+
+drop policy if exists events_insert on public.events;
+create policy events_insert on public.events
+  for insert to authenticated
+  with check (
+    host_user_id = public.app_user_id()
+    and status = 'draft'
+    and (community_id is null or public.is_community_creator(community_id))
+  );
+
+drop policy if exists events_update on public.events;
+create policy events_update on public.events
+  for update to authenticated
+  using (host_user_id = public.app_user_id())
+  with check (
+    host_user_id = public.app_user_id()
+    and (community_id is null or public.is_community_creator(community_id))
+  );
+
 -- Cancelled registrations no longer grant access to private event details.
 create or replace function public.has_registration(p_event_id text)
 returns boolean
