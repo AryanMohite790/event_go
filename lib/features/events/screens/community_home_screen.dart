@@ -373,7 +373,7 @@ class _CommunityHomeScreenState extends State<CommunityHomeScreen> {
                               spacing: 10,
                               runSpacing: 10,
                               children: [
-                                OutlinedButton.icon(onPressed: _openMembers, icon: const Icon(Icons.groups_outlined), label: const Text('Members & roles')),
+                                OutlinedButton.icon(onPressed: _openMembers, icon: const Icon(Icons.groups_outlined), label: Text(_canManageMembers ? 'Members & roles' : 'View all members')),
                                 if (_isCreator && !community.isPublic)
                                   OutlinedButton.icon(onPressed: _openJoinRequests, icon: const Icon(Icons.person_add_alt_1), label: const Text('Join requests')),
                               ],
