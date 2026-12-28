@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../utils/ticket_qr_parser.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -41,27 +42,14 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
       String message = 'This QR code is not valid.';
       bool success = false;
 
-      String ticketId = code.trim();
+      final ticketId = parseEventGoTicketId(code);
 
-      // Support EVENTGO|TKT-... QR format.
-      if (ticketId.startsWith('EVENTGO|')) {
-        final parts = ticketId.split('|');
-
-        if (parts.length == 2) {
-          ticketId = parts[1].trim();
-        } else {
-          ticketId = '';
-        }
-      }
-
-      if (!ticketId.startsWith('TKT-')) {
+      if (ticketId == null) {
         title = 'Invalid QR Code';
-        message = 'Please scan a valid Event.Go ticket.';
+        message = 'This QR code is not a valid Event.Go ticket. Please scan the QR shown on the attendee’s digital ticket.';
       } else {
-        // The secure database RPC performs all ticket,
-        // registration, event and staff-permission checks.
-        // Do not fetch ticket or registration directly here:
-        // staff may not have SELECT access under RLS.
+        // Supabase validates the ticket, event, registration state and the
+        // scanner's community/staff permission atomically.
         final scannerEvgId = await _getCurrentEvgId();
 
         final checkedIn = await TicketService.instance.checkInTicket(
@@ -77,8 +65,7 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
         } else {
           title = 'Check-In Failed';
           message =
-              'This ticket could not be checked in. It may already be used, '
-              'cancelled, or belong to another event.';
+              'This ticket is already used, cancelled, invalid, or belongs to another event.';
         }
       }
 
