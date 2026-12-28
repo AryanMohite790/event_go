@@ -158,6 +158,8 @@ create policy events_select on public.events
     host_user_id = public.app_user_id()
     or public.is_event_staff(event_id)
     or public.has_registration(event_id)
+    or public.can_scan_tickets(event_id)
+    or public.can_view_event_analytics(event_id)
     or (
       status = 'published'
       and (
