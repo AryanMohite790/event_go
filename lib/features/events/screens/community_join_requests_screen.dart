@@ -147,7 +147,7 @@ class _CommunityJoinRequestsScreenState
                   Icon(
                     Icons.inbox_outlined,
                     size: 75,
-                    color: Colors.indigo.shade200,
+                    color: Theme.of(context).colorScheme.primaryContainer,
                   ),
                   const SizedBox(height: 18),
                   const Center(
@@ -191,11 +191,11 @@ class _CommunityJoinRequestsScreenState
                         children: [
                           Row(
                             children: [
-                              const CircleAvatar(
-                                backgroundColor: Color(0xFFE0E7FF),
+                              CircleAvatar(
+                                backgroundColor: Theme.of(context).colorScheme.primaryContainer,
                                 child: Icon(
                                   Icons.person_outline,
-                                  color: Color(0xFF4F46E5),
+                                  color: Theme.of(context).colorScheme.primary,
                                 ),
                               ),
                               const SizedBox(width: 12),
@@ -265,7 +265,7 @@ class _CommunityJoinRequestsScreenState
                                           status: 'accepted',
                                         ),
                                   style: ElevatedButton.styleFrom(
-                                    backgroundColor: const Color(0xFF4F46E5),
+                                    backgroundColor: Theme.of(context).colorScheme.primary,
                                     foregroundColor: Colors.white,
                                   ),
                                   child: isProcessing
