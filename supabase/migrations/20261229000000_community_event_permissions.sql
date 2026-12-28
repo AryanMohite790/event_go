@@ -9,6 +9,22 @@ as $$
   select 'EVG-' || upper(auth.jwt() ->> 'sub')
 $$;
 
+-- Core event-host helper required by the permission functions below.
+create or replace function public.is_event_host(p_event_id text)
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $
+  select exists (
+    select 1
+    from public.events e
+    where e.event_id = p_event_id
+      and e.host_user_id = public.app_user_id()
+  );
+$;
+
 -- Community roles grant scoped access to events owned by that community.
 -- Owners/admins/sub-admins can view analytics and manage registrations;
 -- moderators can scan tickets only. Event staff permissions remain supported.
