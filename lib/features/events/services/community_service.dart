@@ -422,15 +422,15 @@ class CommunityService {
       throw Exception('You cannot invite yourself.');
     }
 
-    final row = await SupabaseService.guard(
-      () => _db
-          .from(_profiles)
-          .select('user_id, name, username, image_path, is_private')
-          .eq('user_id', normalizedId)
-          .maybeSingle(),
+    final result = await SupabaseService.guard<dynamic>(
+      () => _db.rpc(
+        'get_public_profiles',
+        params: {'p_user_ids': [normalizedId]},
+      ),
     );
 
-    return row == null ? null : Map<String, dynamic>.from(row);
+    if (result is! List || result.isEmpty) return null;
+    return Map<String, dynamic>.from(result.first as Map);
   }
 
   // ============================================================
@@ -762,14 +762,17 @@ class CommunityService {
   ) async {
     if (userIds.isEmpty) return [];
 
-    final rows = await SupabaseService.guard(
-      () => _db
-          .from(_profiles)
-          .select('user_id, name, username, image_path, is_private')
-          .inFilter('user_id', userIds),
+    final result = await SupabaseService.guard<dynamic>(
+      () => _db.rpc(
+        'get_public_profiles',
+        params: {'p_user_ids': userIds},
+      ),
     );
 
-    return rows.map((row) => Map<String, dynamic>.from(row)).toList();
+    if (result is! List) return [];
+    return result
+        .map((row) => Map<String, dynamic>.from(row as Map))
+        .toList();
   }
 
   // ============================================================
