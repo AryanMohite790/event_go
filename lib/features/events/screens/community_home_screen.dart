@@ -64,7 +64,7 @@ class _CommunityHomeScreenState extends State<CommunityHomeScreen> {
 
   void _subscribeToChanges() {
     _channel = Supabase.instance.client
-        .channel('community-home-\${widget.community.communityId}')
+        .channel('community-home-${widget.community.communityId}')
         .onPostgresChanges(
           event: PostgresChangeEvent.all,
           schema: 'public',
@@ -240,7 +240,7 @@ class _CommunityHomeScreenState extends State<CommunityHomeScreen> {
 
   Widget _buildEventCard(EventModel event) {
     final date = event.startDate.toLocal();
-    final dateLabel = '\${date.day}/\${date.month}/\${date.year}';
+    final dateLabel = '${date.day}/${date.month}/${date.year}';
     final isPublished = event.status == EventStatus.published;
     return Card(
       margin: const EdgeInsets.only(bottom: 10),
@@ -256,14 +256,14 @@ class _CommunityHomeScreenState extends State<CommunityHomeScreen> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Text('\${date.day}', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: Theme.of(context).colorScheme.onPrimaryContainer)),
+              Text('${date.day}', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: Theme.of(context).colorScheme.onPrimaryContainer)),
               Text(_month(date.month), style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: Theme.of(context).colorScheme.onPrimaryContainer)),
             ],
           ),
         ),
         title: Text(event.title, maxLines: 1, overflow: TextOverflow.ellipsis),
         subtitle: Text(
-          '\${event.venue.isEmpty ? 'Venue to be announced' : event.venue} · $dateLabel',
+          '${event.venue.isEmpty ? 'Venue to be announced' : event.venue} · $dateLabel',
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
         ),
@@ -350,14 +350,14 @@ class _CommunityHomeScreenState extends State<CommunityHomeScreen> {
                           ],
                         ),
                         const SizedBox(height: 6),
-                        Text('\${community.category} · \${community.isPublic ? 'Public community' : 'Private community'}', style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
+                        Text('${community.category} · ${community.isPublic ? 'Public community' : 'Private community'}', style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
                         const SizedBox(height: 12),
                         Text(community.description.isEmpty ? 'This community has not added a description yet.' : community.description, style: const TextStyle(height: 1.5)),
                         const SizedBox(height: 16),
                         Row(children: [
                           const Icon(Icons.people_alt_outlined, size: 18),
                           const SizedBox(width: 7),
-                          Text('\${_isMember ? _members.length : community.memberIds.length} members'),
+                          Text('${_isMember ? _members.length : community.memberIds.length} members'),
                           const SizedBox(width: 18),
                           Icon(community.isPublic ? Icons.public : Icons.lock_outline, size: 17),
                           const SizedBox(width: 6),
@@ -379,12 +379,12 @@ class _CommunityHomeScreenState extends State<CommunityHomeScreen> {
                               ],
                             ),
                           ],
-                          _sectionTitle('Community events', '\${_events.length}'),
+                          _sectionTitle('Community events', '${_events.length}'),
                           if (_events.where((e) => e.status == EventStatus.published).isEmpty)
                             const Card(child: Padding(padding: EdgeInsets.all(20), child: Text('No published events yet. Check back soon for updates.', textAlign: TextAlign.center)))
                           else
                             ..._events.where((e) => e.status == EventStatus.published).map(_buildEventCard),
-                          _sectionTitle('Community members', '\${_members.length}'),
+                          _sectionTitle('Community members', '${_members.length}'),
                           if (_members.isEmpty)
                             const Text('No members to show yet.')
                           else
