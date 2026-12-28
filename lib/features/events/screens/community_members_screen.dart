@@ -405,7 +405,7 @@ class _CommunityMembersScreenState extends State<CommunityMembersScreen> {
                 contentPadding: EdgeInsets.zero,
                 leading: _buildAvatar(_searchedUser),
                 title: Text(_searchedUser!['name'] as String? ?? 'User'),
-                subtitle: Text('@${_searchedUser!['username'] ?? 'user'}'),
+                subtitle: Text(_searchedUser!['user_id'] as String),
               ),
               const SizedBox(height: 8),
               DropdownButtonFormField<String>(
