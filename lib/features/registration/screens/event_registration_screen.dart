@@ -231,10 +231,10 @@ class _EventRegistrationScreenState extends State<EventRegistrationScreen> {
       );
     }
 
-    // Until a separate organizer-configurable cutoff is exposed in the form,
-    // the event start time is the registration deadline. Existing registrants
-    // can still open their ticket after registration closes.
-    if (_registration == null && !DateTime.now().isBefore(event.startDate)) {
+    // Use the persisted registration cutoff (which may differ from the event start).
+    // Existing registrants can still open their ticket after registration closes.
+    final registrationDeadline = event.registrationDeadline ?? event.startDate;
+    if (_registration == null && !DateTime.now().isBefore(registrationDeadline.toLocal())) {
       return Scaffold(
         appBar: AppBar(title: const Text('Registration Closed')),
         body: const Center(
