@@ -15,6 +15,7 @@ class EventModel {
   final String? imageUrl;
   final DateTime startDate;
   final DateTime endDate;
+  final DateTime? registrationDeadline;
   final int capacity;
   final EventStatus status;
   final EventVisibility visibility;
@@ -33,6 +34,7 @@ class EventModel {
     this.imageUrl,
     required this.startDate,
     required this.endDate,
+    this.registrationDeadline,
     required this.capacity,
     this.status = EventStatus.draft,
     this.visibility = EventVisibility.public,
@@ -53,6 +55,7 @@ class EventModel {
       'image_url': imageUrl,
       'startDate': startDate.toIso8601String(),
       'endDate': endDate.toIso8601String(),
+      'registrationDeadline': registrationDeadline?.toIso8601String(),
       'capacity': capacity,
       'status': status.name,
       'visibility': visibility.name,
@@ -76,6 +79,9 @@ class EventModel {
         (map['startDate'] ?? map['start_date']).toString(),
       ),
       endDate: DateTime.parse((map['endDate'] ?? map['end_date']).toString()),
+      registrationDeadline: (map['registrationDeadline'] ?? map['registration_deadline']) == null
+          ? null
+          : DateTime.parse((map['registrationDeadline'] ?? map['registration_deadline']).toString()),
       capacity: ((map['capacity'] as num)).toInt(),
       status: EventStatus.values.firstWhere(
         (e) => e.name == map['status'],
@@ -105,6 +111,7 @@ class EventModel {
     bool clearImage = false,
     DateTime? startDate,
     DateTime? endDate,
+    DateTime? registrationDeadline,
     int? capacity,
     EventStatus? status,
     EventVisibility? visibility,
@@ -122,6 +129,7 @@ class EventModel {
       imageUrl: clearImage ? null : imageUrl ?? this.imageUrl,
       startDate: startDate ?? this.startDate,
       endDate: endDate ?? this.endDate,
+      registrationDeadline: registrationDeadline ?? this.registrationDeadline,
       capacity: capacity ?? this.capacity,
       status: status ?? this.status,
       visibility: visibility ?? this.visibility,
