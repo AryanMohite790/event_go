@@ -604,6 +604,7 @@ class _ChatScreenState extends State<_ChatScreen> {
           ],
         ),
       ),
+      backgroundColor: const Color(0xFFFFF8FA),
       body: Column(
         children: [
           Expanded(
@@ -624,7 +625,16 @@ class _ChatScreenState extends State<_ChatScreen> {
                   return const Center(child: CircularProgressIndicator());
                 }
 
-                final messages = snapshot.data!;
+                final messages = List<Map<String, dynamic>>.from(snapshot.data!);
+                messages.sort((a, b) {
+                  final aTime = DateTime.tryParse(a['created_at']?.toString() ?? '') ?? DateTime(1970);
+                  final bTime = DateTime.tryParse(b['created_at']?.toString() ?? '') ?? DateTime(1970);
+                  final byTime = aTime.compareTo(bTime);
+                  if (byTime != 0) return byTime;
+                  return (a['message_id']?.toString() ?? '').compareTo(
+                    b['message_id']?.toString() ?? '',
+                  );
+                });
 
                 if (messages.isEmpty) {
                   return Center(
@@ -635,20 +645,13 @@ class _ChatScreenState extends State<_ChatScreen> {
                   );
                 }
 
-                WidgetsBinding.instance.addPostFrameCallback((_) {
-                  if (_scrollController.hasClients) {
-                    _scrollController.jumpTo(
-                      _scrollController.position.maxScrollExtent,
-                    );
-                  }
-                });
-
                 return ListView.builder(
                   controller: _scrollController,
+                  reverse: true,
                   padding: const EdgeInsets.all(16),
                   itemCount: messages.length,
                   itemBuilder: (context, index) {
-                    final message = messages[index];
+                    final message = messages[messages.length - 1 - index];
 
                     final isMine = message['sender_id'] == _currentUserId;
 
@@ -667,14 +670,14 @@ class _ChatScreenState extends State<_ChatScreen> {
                         ),
                         decoration: BoxDecoration(
                           color: isMine
-                              ? color.primary
-                              : color.surfaceContainerHighest,
+                              ? const Color(0xFFF04465)
+                              : Colors.white,
                           borderRadius: BorderRadius.circular(18),
                         ),
                         child: Text(
                           message['content']?.toString() ?? '',
                           style: TextStyle(
-                            color: isMine ? color.onPrimary : color.onSurface,
+                            color: isMine ? Colors.white : const Color(0xFF29232A),
                           ),
                         ),
                       ),
@@ -701,8 +704,13 @@ class _ChatScreenState extends State<_ChatScreen> {
                         filled: true,
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(25),
-                          borderSide: BorderSide.none,
+                          borderSide: const BorderSide(color: Color(0xFFEADDE2)),
                         ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(25),
+                          borderSide: const BorderSide(color: Color(0xFFEADDE2)),
+                        ),
+                        fillColor: Colors.white,
                         contentPadding: const EdgeInsets.symmetric(
                           horizontal: 18,
                           vertical: 12,
