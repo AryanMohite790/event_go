@@ -41,6 +41,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   String currentUsername = '';
   String currentImagePath = '';
   String userId = '';
+  String publicEvgId = '';
 
   int followersCount = 0;
   int followingCount = 0;
@@ -112,6 +113,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
         currentUsername = profile.username;
         currentImagePath = profile.imagePath;
         userId = profile.evgId;
+        publicEvgId = profile.publicEvgId;
+        publicEvgId = profile.publicEvgId;
 
         followersCount = counts[0];
         followingCount = counts[1];
@@ -327,9 +330,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   // COPY EVG ID
   Future<void> _copyEvgId() async {
-    if (userId.isEmpty) return;
+    if (publicEvgId.isEmpty) return;
 
-    await Clipboard.setData(ClipboardData(text: userId));
+    await Clipboard.setData(ClipboardData(text: publicEvgId));
 
     if (!mounted) return;
 
@@ -998,7 +1001,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ),
                 const SizedBox(height: 5),
                 Text(
-                  userId,
+                  publicEvgId.isEmpty ? 'EVG ID unavailable' : publicEvgId,
                   style: TextStyle(
                     color: colors.onSurface,
                     fontWeight: FontWeight.bold,
