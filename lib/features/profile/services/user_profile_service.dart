@@ -134,12 +134,17 @@ class UserProfileService {
           ),
     );
 
+    final savedRow = await SupabaseService.guard(
+      () => _db.from(_table).select('evg_id').eq('user_id', id).maybeSingle(),
+    );
+
     final profile = UserProfileInfo(
       name: name,
       username: normalizedUsername,
       email: email,
       phone: phone,
       evgId: id,
+      publicEvgId: savedRow?['evg_id'] as String? ?? '',
     );
 
     _profiles[firebaseUid] = profile;
