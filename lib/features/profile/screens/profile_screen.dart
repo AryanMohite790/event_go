@@ -44,6 +44,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   int followersCount = 0;
   int followingCount = 0;
+  List<Map<String, dynamic>> profilePosts = [];
+  bool postsLoading = true;
 
   bool isLoading = true;
 
@@ -60,7 +62,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
       if (user == null) {
         if (mounted) {
-          setState(() => isLoading = false);
+          setState(() { isLoading = false; postsLoading = false; });
         }
         return;
       }
@@ -77,6 +79,30 @@ class _ProfileScreenState extends State<ProfileScreen> {
         _profileService.getFollowingCount(profile.evgId),
       ]);
 
+      List<Map<String, dynamic>> loadedPosts = [];
+      try {
+        final rows = await Supabase.instance.client
+            .from('posts')
+            .select('id, caption, media_path, created_at')
+            .eq('user_id', profile.evgId)
+            .order('created_at', ascending: false)
+            .limit(90);
+        loadedPosts = List<Map<String, dynamic>>.from(rows);
+        await Future.wait(loadedPosts.map((post) async {
+          final mediaPath = post['media_path']?.toString() ?? '';
+          if (mediaPath.isEmpty) return;
+          try {
+            post['media_url'] = await Supabase.instance.client.storage
+                .from('post-media')
+                .createSignedUrl(mediaPath, 3600);
+          } catch (error) {
+            debugPrint('PROFILE POST IMAGE ERROR: $error');
+          }
+        }));
+      } catch (error) {
+        debugPrint('PROFILE POSTS LOAD ERROR: $error');
+      }
+
       if (!mounted) return;
 
       setState(() {
@@ -89,6 +115,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
         followersCount = counts[0];
         followingCount = counts[1];
+        profilePosts = loadedPosts;
+        postsLoading = false;
 
         isLoading = false;
       });
@@ -618,6 +646,164 @@ class _ProfileScreenState extends State<ProfileScreen> {
     return '${parts.first[0]}${parts.last[0]}'.toUpperCase();
   }
 
+  Future<void> _openSettingsPage() async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => _buildSettingsPage()),
+    );
+  }
+
+  Widget _buildSettingsPage() {
+    final colors = Theme.of(context).colorScheme;
+    return Scaffold(
+      appBar: AppBar(title: const Text('Settings & account')),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(18, 12, 18, 30),
+        children: [
+          _sectionTitle('ACCOUNT'),
+          const SizedBox(height: 10),
+          _buildEvgIdCard(colors),
+          const SizedBox(height: 12),
+          _buildPersonalInfoCard(colors),
+          const SizedBox(height: 24),
+          _sectionTitle('YOUR EVENT.GO'),
+          const SizedBox(height: 10),
+          _buildSettingsCard(colors, items: [
+            _SettingItem(
+              icon: Icons.workspace_premium_outlined,
+              title: 'My Certificates',
+              subtitle: 'View your event certificates and achievements',
+              onTap: _openMyCertificates,
+            ),
+            _SettingItem(
+              icon: Icons.people_alt_outlined,
+              title: 'Find Friends',
+              subtitle: 'Discover people on Event.Go',
+              onTap: _openFindFriends,
+            ),
+            _SettingItem(
+              icon: Icons.add_business_rounded,
+              title: 'Create Community',
+              subtitle: 'Bring people together around shared interests',
+              onTap: _openCreateCommunity,
+            ),
+          ]),
+          const SizedBox(height: 24),
+          _sectionTitle('PREFERENCES'),
+          const SizedBox(height: 10),
+          _buildSettingsCard(colors, items: [
+            _SettingItem(
+              icon: Icons.notifications_none_rounded,
+              title: 'Notifications',
+              subtitle: 'Manage your notification preferences',
+              onTap: _openNotifications,
+            ),
+            _SettingItem(
+              icon: Icons.lock_outline_rounded,
+              title: 'Privacy & Security',
+              subtitle: 'Control your account privacy',
+              onTap: _openPrivacySecurity,
+            ),
+          ]),
+          const SizedBox(height: 24),
+          _sectionTitle('SUPPORT'),
+          const SizedBox(height: 10),
+          _buildSettingsCard(colors, items: [
+            _SettingItem(
+              icon: Icons.help_outline_rounded,
+              title: 'Help & Support',
+              subtitle: 'FAQs and contact information',
+              onTap: _openHelpSupport,
+            ),
+          ]),
+          const SizedBox(height: 26),
+          _buildLogoutButton(),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPostsGrid(ColorScheme colors) {
+    if (postsLoading) {
+      return const Padding(
+        padding: EdgeInsets.all(35),
+        child: Center(child: CircularProgressIndicator()),
+      );
+    }
+    if (profilePosts.isEmpty) {
+      return Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(vertical: 34, horizontal: 18),
+        decoration: BoxDecoration(
+          color: colors.surface,
+          border: Border.all(color: colors.outlineVariant.withValues(alpha: .6)),
+          borderRadius: BorderRadius.circular(18),
+        ),
+        child: Column(
+          children: [
+            Icon(Icons.grid_on_rounded, size: 38, color: colors.onSurfaceVariant),
+            const SizedBox(height: 10),
+            const Text('No posts yet', style: TextStyle(fontWeight: FontWeight.w700)),
+            const SizedBox(height: 5),
+            Text(
+              'Your photos and shared moments will appear here.',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: colors.onSurfaceVariant, fontSize: 12),
+            ),
+            const SizedBox(height: 12),
+            OutlinedButton.icon(
+              onPressed: _openMyPosts,
+              icon: const Icon(Icons.add_a_photo_outlined),
+              label: const Text('Create your first post'),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return GridView.builder(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      itemCount: profilePosts.length,
+      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 3,
+        crossAxisSpacing: 3,
+        mainAxisSpacing: 3,
+        childAspectRatio: 1,
+      ),
+      itemBuilder: (context, index) {
+        final post = profilePosts[index];
+        final imageUrl = post['media_url']?.toString() ?? '';
+        return InkWell(
+          onTap: _openMyPosts,
+          child: Container(
+            color: colors.surfaceContainerHighest,
+            child: imageUrl.isEmpty
+                ? Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(8),
+                      child: Text(
+                        post['caption']?.toString() ?? 'Post',
+                        maxLines: 4,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(fontSize: 11),
+                      ),
+                    ),
+                  )
+                : Image.network(
+                    imageUrl,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) => const Center(
+                      child: Icon(Icons.broken_image_outlined),
+                    ),
+                  ),
+          ),
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -626,154 +812,115 @@ class _ProfileScreenState extends State<ProfileScreen> {
     return Scaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
       appBar: AppBar(
-        title: const Text(
-          'My Profile',
-          style: TextStyle(fontWeight: FontWeight.w700),
+        title: Text(
+          currentUsername.isNotEmpty ? currentUsername : 'My Profile',
+          style: const TextStyle(fontWeight: FontWeight.w700),
         ),
-        centerTitle: false,
-        elevation: 0,
         actions: [
           IconButton(
-            tooltip: 'Edit Profile',
+            tooltip: 'Settings',
+            onPressed: isLoading ? null : _openSettingsPage,
+            icon: const Icon(Icons.menu_rounded),
+          ),
+          IconButton(
+            tooltip: 'Edit profile',
             onPressed: isLoading ? null : _openEditProfile,
             icon: const Icon(Icons.edit_outlined),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: 4),
         ],
       ),
       body: isLoading
           ? const Center(child: CircularProgressIndicator())
           : userId.isEmpty
-          ? _buildErrorState()
-          : RefreshIndicator(
-              onRefresh: _loadProfile,
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(18, 8, 18, 30),
-                children: [
-                  _buildProfileHeader(colors),
-                  const SizedBox(height: 14),
-                  _buildConnectionStats(colors),
-                  const SizedBox(height: 22),
-                  _buildEvgIdCard(colors),
-                  const SizedBox(height: 26),
-
-                  _sectionTitle('PERSONAL INFORMATION'),
-                  const SizedBox(height: 10),
-                  _buildPersonalInfoCard(colors),
-
-                  // MY CERTIFICATES
-                  const SizedBox(height: 26),
-                  _sectionTitle('YOUR POSTS'),
-                  const SizedBox(height: 10),
-                  _buildSettingsCard(
-                    colors,
-                    items: [
-                      _SettingItem(
-                        icon: Icons.grid_on_outlined,
-                        title: 'My Posts',
-                        subtitle: 'Publish photos, share moments and connect',
-                        onTap: _openMyPosts,
+              ? _buildErrorState()
+              : RefreshIndicator(
+                  onRefresh: _loadProfile,
+                  child: ListView(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 30),
+                    children: [
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          CircleAvatar(
+                            radius: 43,
+                            backgroundColor: AppColors.primary.withValues(alpha: .12),
+                            backgroundImage: _profileImage(),
+                            child: _profileImage() == null
+                                ? Text(
+                                    _initials,
+                                    style: const TextStyle(
+                                      color: AppColors.primary,
+                                      fontSize: 25,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  )
+                                : null,
+                          ),
+                          const SizedBox(width: 20),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  currentName,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: theme.textTheme.titleLarge?.copyWith(
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  currentUsername.isNotEmpty
+                                      ? '@$currentUsername'
+                                      : 'Event.Go member',
+                                  style: TextStyle(color: colors.onSurfaceVariant),
+                                ),
+                                const SizedBox(height: 12),
+                                SizedBox(
+                                  height: 36,
+                                  child: OutlinedButton(
+                                    onPressed: _openEditProfile,
+                                    child: const Text('Edit profile'),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
                       ),
+                      const SizedBox(height: 22),
+                      _buildConnectionStats(colors),
+                      const SizedBox(height: 24),
+                      Row(
+                        children: [
+                          const Expanded(
+                            child: Text(
+                              'Posts',
+                              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+                            ),
+                          ),
+                          Text(
+                            '${profilePosts.length}',
+                            style: TextStyle(
+                              color: colors.onSurfaceVariant,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          IconButton(
+                            tooltip: 'Open posts',
+                            onPressed: _openMyPosts,
+                            icon: const Icon(Icons.open_in_new_rounded, size: 19),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      _buildPostsGrid(colors),
                     ],
                   ),
-
-                  const SizedBox(height: 26),
-                  _sectionTitle('ACHIEVEMENTS'),
-                  const SizedBox(height: 10),
-                  _buildSettingsCard(
-                    colors,
-                    items: [
-                      _SettingItem(
-                        icon: Icons.workspace_premium_outlined,
-                        title: 'My Certificates',
-                        subtitle:
-                            'View your event certificates and achievements',
-                        onTap: _openMyCertificates,
-                      ),
-                    ],
-                  ),
-
-                  const SizedBox(height: 26),
-                  _sectionTitle('YOUR CONNECTIONS'),
-                  const SizedBox(height: 10),
-                  _buildSettingsCard(
-                    colors,
-                    items: [
-                      _SettingItem(
-                        icon: Icons.people_alt_outlined,
-                        title: 'Find Friends',
-                        subtitle: 'Discover people on Event.Go',
-                        onTap: _openFindFriends,
-                      ),
-                    ],
-                  ),
-
-                  const SizedBox(height: 26),
-                  _sectionTitle('YOUR COMMUNITIES'),
-                  const SizedBox(height: 10),
-                  _buildSettingsCard(
-                    colors,
-                    items: [
-                      _SettingItem(
-                        icon: Icons.add_business_rounded,
-                        title: 'Create Community',
-                        subtitle:
-                            'Bring people together around shared interests',
-                        onTap: _openCreateCommunity,
-                      ),
-                    ],
-                  ),
-
-                  const SizedBox(height: 26),
-                  _sectionTitle('PREFERENCES'),
-                  const SizedBox(height: 10),
-                  _buildSettingsCard(
-                    colors,
-                    items: [
-                      _SettingItem(
-                        icon: Icons.notifications_none_rounded,
-                        title: 'Notifications',
-                        subtitle: 'Manage your notification preferences',
-                        onTap: _openNotifications,
-                      ),
-                      _SettingItem(
-                        icon: Icons.lock_outline_rounded,
-                        title: 'Privacy & Security',
-                        subtitle: 'Control your account privacy',
-                        onTap: _openPrivacySecurity,
-                      ),
-                    ],
-                  ),
-
-                  const SizedBox(height: 26),
-                  _sectionTitle('SUPPORT'),
-                  const SizedBox(height: 10),
-                  _buildSettingsCard(
-                    colors,
-                    items: [
-                      _SettingItem(
-                        icon: Icons.help_outline_rounded,
-                        title: 'Help & Support',
-                        subtitle: 'FAQs and contact information',
-                        onTap: _openHelpSupport,
-                      ),
-                    ],
-                  ),
-
-                  const SizedBox(height: 26),
-                  _buildLogoutButton(),
-                  const SizedBox(height: 20),
-                  Center(
-                    child: Text(
-                      'Event.Go • Your events, organised.',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: colors.onSurfaceVariant,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
+                ),
     );
   }
 
