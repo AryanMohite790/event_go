@@ -1001,7 +1001,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ),
                 const SizedBox(height: 5),
                 Text(
-                  userId,
+                  publicEvgId.isEmpty ? 'EVG ID unavailable' : publicEvgId,
                   style: TextStyle(
                     color: colors.onSurface,
                     fontWeight: FontWeight.bold,
