@@ -172,16 +172,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
     await _refreshConnectionCounts();
   }
 
-  // OPEN MY POSTS
-  void _openMyPosts() {
+  // OPEN MY POSTS AND REFRESH THE PROFILE GRID WHEN RETURNING.
+  Future<void> _openMyPosts() async {
     if (userId.isEmpty) {
       _showMessage('Unable to identify your account. Please try again.');
       return;
     }
-    Navigator.push(
+    await Navigator.push(
       context,
       MaterialPageRoute(builder: (_) => PostsScreen(currentEvgId: userId)),
     );
+    if (mounted) await _loadProfile();
   }
 
   // OPEN MY CERTIFICATES
