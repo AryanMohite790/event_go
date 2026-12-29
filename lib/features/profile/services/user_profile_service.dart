@@ -9,6 +9,7 @@ class UserProfileInfo {
   final String email;
   final String phone;
   final String evgId;
+  final String publicEvgId;
   final bool isPrivate;
 
   const UserProfileInfo({
@@ -18,6 +19,7 @@ class UserProfileInfo {
     this.email = '',
     this.phone = '',
     this.evgId = '',
+    this.publicEvgId = '',
     this.isPrivate = false,
   });
 
@@ -28,6 +30,7 @@ class UserProfileInfo {
     'email': email,
     'phone': phone,
     'user_id': evgId,
+    'evg_id': publicEvgId,
     'is_private': isPrivate,
   };
 
@@ -37,6 +40,7 @@ class UserProfileInfo {
     email: data['email'] as String? ?? '',
     phone: data['phone'] as String? ?? '',
     evgId: data['user_id'] as String? ?? data['evgId'] as String? ?? '',
+    publicEvgId: data['evg_id'] as String? ?? data['publicEvgId'] as String? ?? '',
     imagePath:
         data['image_path'] as String? ?? data['imagePath'] as String? ?? '',
     isPrivate:
@@ -260,6 +264,7 @@ class UserProfileService {
         username: map['username'] as String? ?? '',
         imagePath: map['image_path'] as String? ?? '',
         evgId: id,
+        publicEvgId: map['evg_id'] as String? ?? '',
         isPrivate: map['is_private'] as bool? ?? false,
       );
 
@@ -306,6 +311,7 @@ class UserProfileService {
         email: old.email,
         phone: old.phone,
         evgId: old.evgId,
+        publicEvgId: old.publicEvgId,
         isPrivate: isPrivate,
       );
 
@@ -600,6 +606,7 @@ class UserProfileService {
       phone: row['phone'] as String? ?? '',
       imagePath: row['image_path'] as String? ?? '',
       evgId: row['user_id'] as String,
+      publicEvgId: row['evg_id'] as String? ?? '',
       isPrivate: row['is_private'] as bool? ?? false,
     );
 
